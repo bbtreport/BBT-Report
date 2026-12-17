@@ -78,7 +78,6 @@ const LaporanModule = {
     const selectedPeriode = document.getElementById("inp-periode").value || "Harian";
     const selectedRole = user ? user.role : "rank_and_file";
 
-    this.renderDynamicFields(activeSection);
     await this.loadChecklistTemplate(activeSection, selectedPeriode, selectedRole);
   },
 
@@ -164,47 +163,6 @@ const LaporanModule = {
     });
   },
 
-  renderDynamicFields(section) {
-    const container = document.getElementById("dynamic-fields");
-    container.innerHTML = "";
-    const fields = (typeof APP_CONFIG !== "undefined" && APP_CONFIG.SECTION_FIELDS && APP_CONFIG.SECTION_FIELDS[section]) || [];
-    if (fields.length === 0) return;
-
-    const title = document.createElement("p");
-    title.className = "dynamic-title";
-    title.innerText = `Detail Khusus Section ${section}:`;
-    container.appendChild(title);
-
-    fields.forEach(f => {
-      const div = document.createElement("div");
-      div.className = "form-group";
-
-      const label = document.createElement("label");
-      label.innerText = f.label;
-      div.appendChild(label);
-
-      let input;
-      if (f.type === "select") {
-        input = document.createElement("select");
-        f.options.forEach(opt => {
-          const optionEl = document.createElement("option");
-          optionEl.value = opt;
-          optionEl.innerText = opt;
-          input.appendChild(optionEl);
-        });
-      } else {
-        input = document.createElement("input");
-        input.type = f.type;
-        input.required = true;
-      }
-
-      input.dataset.fieldKey = f.name;
-      input.className = "custom-section-input";
-      div.appendChild(input);
-      container.appendChild(div);
-    });
-  },
-
   async handleSubmit(e) {
     e.preventDefault();
     const btn = document.getElementById("btn-submit");
@@ -225,10 +183,6 @@ const LaporanModule = {
       Jam_Input: jamInput,
       Checklist_Items: checklistItems
     };
-
-    document.querySelectorAll(".custom-section-input").forEach(el => {
-      dataKhusus[el.dataset.fieldKey] = el.value;
-    });
 
     const payload = {
       action: "submitLaporan",
@@ -259,7 +213,7 @@ const LaporanModule = {
 
   cleanRingkasanDisplay(text) {
     return String(text || "")
-      .replace(/^[(Harian|Mingguan|Bulanan)]\s*/i, "")
+      .replace(/^\[(Harian|Mingguan|Bulanan)\]\s*/i, "")
       .replace(/^\[Area:[^\]]+\]\s*/i, "")
       .replace(/^\[Jam\s+[0-9:]{5,8}\]\s*/i, "");
   },
@@ -561,4 +515,8 @@ const LaporanModule = {
       });
       alert(res.message);
       if (res.status === "success") this.loadTemplateList();
+    } catch (err) {
+      alert("Gagal menghapus template.");
     }
+  }
+};
