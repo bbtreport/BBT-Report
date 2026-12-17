@@ -236,5 +236,21 @@ const AuthModule = {
     } catch (err) {
       alert("Gagal menghapus user.");
     }
-  }
+  },
+  
+  canSwitchSpvJrLevel() {
+    if (!this.currentUser) return false;
+    const role = String(this.currentUser.role).trim();
+    return role === "supervisor" || role === "junior_supervisor";
+  },
+
+  getEffectiveReportRole() {
+    if (!this.currentUser) return "rank_and_file";
+    const defaultRole = String(this.currentUser.role).trim();
+    const levelEl = document.getElementById("inp-level-laporan");
+    if (this.canSwitchSpvJrLevel() && levelEl && levelEl.value) {
+      return String(levelEl.value).trim();
+    }
+    return defaultRole;
+  },  
 };
