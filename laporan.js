@@ -66,6 +66,29 @@ const LaporanModule = {
     periodeSelect.innerHTML = list.map(p => `<option value="${p}">${p}</option>`).join("");
   },
 
+  populateLevelLaporan(user) {
+    const levelSelect = document.getElementById("inp-level-laporan");
+    if (!levelSelect) return;
+
+    const role = user ? String(user.role).trim() : "rank_and_file";
+    const getLabel = (r) => (typeof AuthModule !== "undefined" && AuthModule.getRoleLabel)
+      ? AuthModule.getRoleLabel(r)
+      : r;
+
+    if (role === "supervisor" || role === "junior_supervisor") {
+      levelSelect.disabled = false;
+      levelSelect.innerHTML = `
+        <option value="supervisor">Supervisor (Level SPV)</option>
+        <option value="junior_supervisor">Junior Supervisor (Level Jr SPV)</option>
+      `;
+      levelSelect.value = role;
+    } else {
+      levelSelect.disabled = true;
+      levelSelect.innerHTML = `<option value="${role}">${getLabel(role)}</option>`;
+      levelSelect.value = role;
+    }
+  },
+
   async resetForm() {
     const activeSection = (typeof AuthModule !== "undefined" && AuthModule.getActiveSection)
       ? AuthModule.getActiveSection()
@@ -105,16 +128,25 @@ const LaporanModule = {
     }
 
     this.populatePeriodes(activeSection);
+    this.populateLevelLaporan(user);
+
     const periodeEl = document.getElementById("inp-periode");
     const selectedPeriode = (periodeEl && periodeEl.value) ? periodeEl.value : "Harian";
-    const selectedRole = user ? user.role : "rank_and_file";
+    const selectedRole = (typeof AuthModule !== "undefined" && AuthModule.getEffectiveReportRole)
+      ? AuthModule.getEffectiveReportRole()
+      : (user ? user.role : "rank_and_file");
 
     await this.loadChecklistTemplate(activeSection, selectedPeriode, selectedRole);
   },
 
   async loadChecklistTemplate(section, periode, jabatan) {
     const tbody = document.getElementById("tbody-checklist-form");
-    const role = jabatan || (AuthModule && AuthModule.currentUser ? AuthModule.currentUser.role : "rank_and_file");
+    const role = jabatan || (
+      typeof AuthModule !== "undefined" && AuthModule.getEffectiveReportRole
+        ? AuthModule.getEffectiveReportRole()
+        : (AuthModule && AuthModule.currentUser ? AuthModule.currentUser.role : "rank_and_file")
+    );
+
     if (tbody) {
       tbody.innerHTML = `<tr><td colspan="6">Memuat template checklist ${section} (${periode})...</td></tr>`;
     }
@@ -223,8 +255,14 @@ const LaporanModule = {
     const ringkasanAsli = ringkasanEl ? ringkasanEl.value : "";
     const checklistItems = this.collectChecklistItems();
 
+    const effectiveRole = (typeof AuthModule.getEffectiveReportRole === "function")
+      ? AuthModule.getEffectiveReportRole()
+      : String(user.role).trim();
+    const isBackupLevel = String(user.role).trim() !== effectiveRole;
+
     const dataKhusus = {
       Jabatan_Pelapor: `${AuthModule.getRoleLabel(user.role)} (${user.role})`,
+      Level_Laporan: `${AuthModule.getRoleLabel(effectiveRole)} (${effectiveRole})${isBackupLevel ? " [Backup]" : ""}`,
       Area_Posisi: areaPosisi,
       Jam_Input: jamInput,
       Checklist_Items: checklistItems
@@ -239,8 +277,8 @@ const LaporanModule = {
       shift: shiftEl ? shiftEl.value : "",
       section: sectionEl ? sectionEl.value : AuthModule.getActiveSection(),
       pelapor: user.nama,
-      pelaporRole: user.role,
-      ringkasan: `[${periode}] [Area: ${areaPosisi}] [Jam ${jamInput}] ${ringkasanAsli}`,
+      pelaporRole: effectiveRole,
+      ringkasan: `[${periode}] [Level: ${AuthModule.getRoleLabel(effectiveRole)}] [Area: ${areaPosisi}] [Jam ${jamInput}] ${ringkasanAsli}`,
       kendala: kendalaEl ? kendalaEl.value : "",
       dataKhusus
     };
@@ -261,7 +299,8 @@ const LaporanModule = {
 
   cleanRingkasanDisplay(text) {
     return String(text || "")
-      .replace(/^\[(Harian|Mingguan|Bulanan)\]\s*/i, "")
+      .replace(/^[(Harian|Mingguan|Bulanan)]\s*/i, "")
+      .replace(/^\[Level:[^\]]+\]\s*/i, "")
       .replace(/^\[Area:[^\]]+\]\s*/i, "")
       .replace(/^\[Jam\s+[0-9:]{5,8}\]\s*/i, "");
   },
@@ -287,8 +326,8 @@ const LaporanModule = {
         allowed = (filterSec === "ALL" || rowSection === filterSec);
       } else if (myRole === "executive") {
         const inMySec = (mySection === "ALL" || mySection === "Admin" || rowSection === mySection);
-        allowed = inMySec || (rowRole === "supervisor");
-      } else if (myRole === "supervisor") {
+        allowed = inMySec || (rowRole === "supervisor") || (rowRole === "junior_supervisor");
+      } else if (myRole === "supervisor" || myRole === "junior_supervisor") {
         const inMySec = (mySection === "ALL" || mySection === "Admin" || rowSection === mySection);
         allowed = inMySec && (
           rowPelapor === myName ||
@@ -337,272 +376,3 @@ const LaporanModule = {
       const badgeCls = it.status === "OK" ? "badge-ok" : (it.status === "NOK" ? "danger-note" : "text-muted");
       const ket = it.keterangan ? ` — ${it.keterangan}` : "";
       return `<li><span class="pill-periode">${it.tahap}</span> ${it.point}: <strong class="${badgeCls}">${it.status}</strong>${ket}</li>`;
-    }).join("");
-
-    return `<ul class="compact-checklist-list">${rowsHtml}</ul>`;
-  },
-
-  renderTable() {
-    const tbody = document.getElementById("tbody-laporan");
-    if (!tbody) return;
-
-    const filtered = this.getFilteredReports();
-
-    const verifiedCount = filtered.filter(i => String(i.status).includes("Terverifikasi")).length;
-    const kpiTotal = document.getElementById("kpi-total");
-    const kpiVerified = document.getElementById("kpi-verified");
-    const kpiPending = document.getElementById("kpi-pending");
-    if (kpiTotal) kpiTotal.innerText = filtered.length;
-    if (kpiVerified) kpiVerified.innerText = verifiedCount;
-    if (kpiPending) kpiPending.innerText = filtered.length - verifiedCount;
-
-    if (filtered.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="6">Belum ada laporan untuk ditampilkan.</td></tr>`;
-      return;
-    }
-
-    tbody.innerHTML = filtered.map(r => {
-      const isVerified = String(r.status).includes("Terverifikasi");
-      const canValidate = AuthModule.canValidateReport(r);
-      const roleLabel = AuthModule.getRoleLabel(r.pelaporRole);
-      const tanggalTampil = this.formatTanggalLaporan(r.tanggalShift);
-
-      return `
-        <tr>
-          <td class="col-meta-time">
-            <div class="meta-inline">
-              <span class="pill-periode">${r.periode || "Harian"}</span>
-              <strong class="date-text">${tanggalTampil}</strong>
-            </div>
-            <div class="sub-meta-inline">
-              <span>${r.shift || "-"}</span>
-              <span class="sep-dot">·</span>
-              <span>Jam ${r.jamInput || "-"}</span>
-            </div>
-          </td>
-          <td class="col-meta-actor">
-            <div class="meta-inline">
-              <span class="section-tag">[${r.section}]</span>
-              <strong class="actor-name">${r.pelapor}</strong>
-            </div>
-            <div class="sub-meta-inline">
-              <span>Area: ${r.areaPosisi || "-"}</span>
-              <span class="sep-dot">·</span>
-              <span>${roleLabel}</span>
-            </div>
-          </td>
-          <td>${this.renderChecklistSummaryHtml(r.checklistItems, r.detailKhusus)}</td>
-          <td>
-            <div>${this.cleanRingkasanDisplay(r.ringkasan)}</div>
-            <div class="danger-note small-text">Kendala: ${r.kendala || "-"}</div>
-          </td>
-          <td class="${isVerified ? "badge-ok" : "badge-wait"}">${r.status}</td>
-          <td>
-            ${!isVerified && canValidate
-              ? `<button type="button" class="btn-sm" onclick="LaporanModule.verifyReport('${r.id}')">Validasi</button>`
-              : (isVerified ? "✓ Tervalidasi" : '<span class="text-muted small-text">-</span>')}
-          </td>
-        </tr>
-      `;
-    }).join("");
-  },
-
-  async verifyReport(idLaporan) {
-    if (!confirm("Validasi laporan ini sebagai Terverifikasi?")) return;
-    try {
-      const data = await callApi({
-        action: "verifikasiLaporan",
-        idLaporan,
-        role: AuthModule.currentUser.role,
-        section: AuthModule.currentUser.section,
-        verifikator: AuthModule.currentUser.nama
-      });
-      if (data && data.status === "success") this.loadReports();
-      else alert(data ? data.message : "Gagal memvalidasi laporan.");
-    } catch (err) {
-      alert("Gagal memvalidasi laporan.");
-    }
-  },
-
-  exportCSV() {
-    const rowsToExport = this.getFilteredReports();
-    const esc = (val) => `"${String(val || "").replace(/"/g, '""')}"`;
-
-    let csv = "\uFEFFID Laporan,Periode,Tanggal,Jam Input,Shift,Section,Area / Posisi,Pelapor,Jabatan,Tahap / Fase,Point Pengecekan,Status Checklist,Keterangan Checklist,Ringkasan,Kendala,Status Validasi\n";
-
-    rowsToExport.forEach(r => {
-      const roleLabel = AuthModule.getRoleLabel(r.pelaporRole);
-      const ringkasan = this.cleanRingkasanDisplay(r.ringkasan);
-      const tanggalExport = this.formatTanggalLaporan(r.tanggalShift);
-      const items = Array.isArray(r.checklistItems) && r.checklistItems.length > 0
-        ? r.checklistItems
-        : [{ tahap: "-", point: "-", status: "-", keterangan: "-" }];
-
-      items.forEach(it => {
-        csv += [
-          esc(r.id),
-          esc(r.periode || "Harian"),
-          esc(tanggalExport),
-          esc(r.jamInput || "-"),
-          esc(r.shift),
-          esc(r.section),
-          esc(r.areaPosisi || "-"),
-          esc(r.pelapor),
-          esc(roleLabel),
-          esc(it.tahap),
-          esc(it.point),
-          esc(it.status),
-          esc(it.keterangan),
-          esc(ringkasan),
-          esc(r.kendala),
-          esc(r.status)
-        ].join(",") + "\n";
-      });
-    });
-
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `Rekap_Laporan_${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    window.URL.revokeObjectURL(url);
-  },
-
-  async loadTemplateList() {
-    const tbody = document.getElementById("tbody-template");
-    const filterSecEl = document.getElementById("tpl-filter-section");
-    const filterJabEl = document.getElementById("tpl-filter-jabatan");
-    const filterSec = filterSecEl ? filterSecEl.value : "VIP";
-    const filterJab = filterJabEl ? filterJabEl.value : "ALL";
-    if (tbody) tbody.innerHTML = `<tr><td colspan="6">Memuat daftar template...</td></tr>`;
-
-    try {
-      const res = await callApi({
-        action: "getChecklistTemplate",
-        section: filterSec,
-        periode: "ALL",
-        jabatan: filterJab,
-        includeAllRoles: true
-      });
-      if (res && res.status === "success") {
-        this.allTemplates = res.data || [];
-        if (!tbody) return;
-        if (this.allTemplates.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="6">Belum ada poin template untuk filter ini.</td></tr>`;
-          return;
-        }
-        tbody.innerHTML = this.allTemplates.map(t => `
-          <tr>
-            <td><span class="section-tag">${t.section}</span></td>
-            <td>${AuthModule.getRoleLabel(t.jabatan || "ALL")} <code>(${t.jabatan || "ALL"})</code></td>
-            <td>${t.periode}</td>
-            <td><span class="pill-periode">${t.tahap}</span></td>
-            <td>${t.point}</td>
-            <td>
-              <button type="button" class="btn-outline btn-sm" onclick="LaporanModule.editTemplate('${t.id}')">Edit</button>
-              <button type="button" class="btn-danger btn-sm" onclick="LaporanModule.deleteTemplate('${t.id}')">Hapus</button>
-            </td>
-          </tr>
-        `).join("");
-      }
-    } catch (err) {
-      if (tbody) tbody.innerHTML = `<tr><td colspan="6" class="danger-note">Gagal memuat template.</td></tr>`;
-    }
-  },
-
-  async saveTemplate(e) {
-    e.preventDefault();
-    const btn = document.getElementById("btn-save-tpl");
-    if (btn) {
-      btn.disabled = true;
-      btn.innerText = "Menyimpan...";
-    }
-
-    try {
-      const res = await callApi({
-        action: "saveChecklistTemplate",
-        requesterRole: AuthModule.currentUser.role,
-        requesterSection: AuthModule.currentUser.section,
-        id: document.getElementById("tpl-id").value,
-        section: document.getElementById("tpl-section").value,
-        jabatan: document.getElementById("tpl-jabatan").value,
-        periode: document.getElementById("tpl-periode").value,
-        tahap: document.getElementById("tpl-tahap").value,
-        point: document.getElementById("tpl-point").value
-      });
-      alert(res.message);
-      if (res.status === "success") {
-        this.cancelEditTemplate();
-        this.loadTemplateList();
-      }
-    } catch (err) {
-      alert("Gagal menyimpan template.");
-    } finally {
-      if (btn) {
-        btn.disabled = false;
-        btn.innerText = "+ Simpan Point Template";
-      }
-    }
-  },
-
-  populateLevelLaporan(user) {
-    const levelSelect = document.getElementById("inp-level-laporan");
-    if (!levelSelect) return;
-
-    const role = user ? String(user.role).trim() : "rank_and_file";
-
-    if (role === "supervisor" || role === "junior_supervisor") {
-      levelSelect.disabled = false;
-      levelSelect.innerHTML = `
-        <option value="supervisor">Supervisor (Backup / Level SPV)</option>
-        <option value="junior_supervisor">Junior Supervisor (Level Jr SPV)</option>
-      `;
-      levelSelect.value = role;
-    } else {
-      levelSelect.disabled = true;
-      levelSelect.innerHTML = `<option value="${role}">${AuthModule.getRoleLabel(role)}</option>`;
-      levelSelect.value = role;
-    }
-  },
-  
-  editTemplate(id) {
-    const item = this.allTemplates.find(t => t.id === id);
-    if (!item) return;
-    document.getElementById("tpl-id").value = item.id;
-    document.getElementById("tpl-section").value = item.section;
-    document.getElementById("tpl-jabatan").value = item.jabatan || "ALL";
-    document.getElementById("tpl-periode").value = item.periode;
-    document.getElementById("tpl-tahap").value = item.tahap;
-    document.getElementById("tpl-point").value = item.point;
-    document.getElementById("btn-save-tpl").innerText = "Simpan Perubahan";
-    document.getElementById("btn-cancel-tpl").classList.remove("hidden");
-  },
-
-  cancelEditTemplate() {
-    const formTpl = document.getElementById("form-template");
-    if (formTpl) formTpl.reset();
-    const idEl = document.getElementById("tpl-id");
-    if (idEl) idEl.value = "";
-    const btnSave = document.getElementById("btn-save-tpl");
-    if (btnSave) btnSave.innerText = "+ Simpan Point Template";
-    const btnCancel = document.getElementById("btn-cancel-tpl");
-    if (btnCancel) btnCancel.classList.add("hidden");
-  },
-
-  async deleteTemplate(id) {
-    if (!confirm("Yakin ingin menghapus poin template ini?")) return;
-    try {
-      const res = await callApi({
-        action: "deleteChecklistTemplate",
-        requesterRole: AuthModule.currentUser.role,
-        requesterSection: AuthModule.currentUser.section,
-        id
-      });
-      alert(res.message);
-      if (res.status === "success") this.loadTemplateList();
-    } catch (err) {
-      alert("Gagal menghapus template.");
-    }
-  }
-};
