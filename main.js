@@ -10,45 +10,63 @@ const AppController = {
     }
   },
 
+  bindSafe(id, eventName, handler) {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener(eventName, handler);
+  },
+
   bindEvents() {
-    document.getElementById("form-login").addEventListener("submit", (e) => AuthModule.handleLogin(e));
-    document.getElementById("btn-logout").addEventListener("click", () => this.logout());
+    this.bindSafe("form-login", "submit", (e) => AuthModule.handleLogin(e));
+    this.bindSafe("btn-logout", "click", () => this.logout());
 
     document.querySelectorAll(".tab-btn").forEach(btn => {
       btn.addEventListener("click", () => this.switchTab(btn.dataset.tab));
     });
 
-    document.getElementById("inp-periode").addEventListener("change", (e) => {
-      const role = AuthModule.currentUser ? AuthModule.currentUser.role : "rank_and_file";
+    this.bindSafe("inp-periode", "change", (e) => {
+      const role = AuthModule.getEffectiveReportRole();
       LaporanModule.loadChecklistTemplate(AuthModule.getActiveSection(), e.target.value, role);
     });
 
-    document.getElementById("inp-shift").addEventListener("change", (e) => {
+    this.bindSafe("inp-level-laporan", "change", (e) => {
+      const periodeEl = document.getElementById("inp-periode");
+      const periode = (periodeEl && periodeEl.value) ? periodeEl.value : "Harian";
+      LaporanModule.loadChecklistTemplate(AuthModule.getActiveSection(), periode, e.target.value);
+    });
+
+    this.bindSafe("inp-shift", "change", (e) => {
       LaporanModule.renderChecklistByShift(e.target.value);
     });
 
-    document.getElementById("form-laporan").addEventListener("submit", (e) => LaporanModule.handleSubmit(e));
-    document.getElementById("filter-periode").addEventListener("change", () => LaporanModule.renderTable());
-    document.getElementById("filter-section").addEventListener("change", () => LaporanModule.renderTable());
-    document.getElementById("btn-refresh-laporan").addEventListener("click", () => LaporanModule.loadReports());
-    document.getElementById("btn-export").addEventListener("click", () => LaporanModule.exportCSV());
+    this.bindSafe("form-laporan", "submit", (e) => LaporanModule.handleSubmit(e));
+    this.bindSafe("filter-periode", "change", () => LaporanModule.renderTable());
+    this.bindSafe("filter-section", "change", () => LaporanModule.renderTable());
+    this.bindSafe("btn-refresh-laporan", "click", () => LaporanModule.loadReports());
+    this.bindSafe("btn-export", "click", () => LaporanModule.exportCSV());
 
-    document.getElementById("form-template").addEventListener("submit", (e) => LaporanModule.saveTemplate(e));
-    document.getElementById("btn-cancel-tpl").addEventListener("click", () => LaporanModule.cancelEditTemplate());
-    document.getElementById("tpl-filter-section").addEventListener("change", () => LaporanModule.loadTemplateList());
-    document.getElementById("tpl-filter-jabatan").addEventListener("change", () => LaporanModule.loadTemplateList());
-    document.getElementById("btn-refresh-tpl").addEventListener("click", () => LaporanModule.loadTemplateList());
+    this.bindSafe("form-template", "submit", (e) => LaporanModule.saveTemplate(e));
+    this.bindSafe("btn-cancel-tpl", "click", () => LaporanModule.cancelEditTemplate());
+    this.bindSafe("tpl-filter-section", "change", () => LaporanModule.loadTemplateList());
+    this.bindSafe("tpl-filter-jabatan", "change", () => LaporanModule.loadTemplateList());
+    this.bindSafe("btn-refresh-tpl", "click", () => LaporanModule.loadTemplateList());
 
-    document.getElementById("form-add-user").addEventListener("submit", (e) => AuthModule.handleAddUser(e));
+    this.bindSafe("form-add-user", "submit", (e) => AuthModule.handleAddUser(e));
   },
 
   showApp() {
-    document.getElementById("view-login").classList.add("hidden");
-    document.getElementById("view-app").classList.remove("hidden");
+    const viewLogin = document.getElementById("view-login");
+    const viewApp = document.getElementById("view-app");
+    if (viewLogin) viewLogin.classList.add("hidden");
+    if (viewApp) viewApp.classList.remove("hidden");
 
     AuthModule.applyPermissionsToUI();
     LaporanModule.initFormDefaults();
     this.switchTab("input");
+  },
+
+  toggleEl(id, className, force) {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle(className, force);
   },
 
   switchTab(tab) {
@@ -67,15 +85,15 @@ const AppController = {
       return;
     }
 
-    document.getElementById("tab-input").classList.toggle("active", tab === "input");
-    document.getElementById("tab-hasil").classList.toggle("active", tab === "hasil");
-    document.getElementById("tab-template").classList.toggle("active", tab === "template");
-    document.getElementById("tab-users").classList.toggle("active", tab === "users");
+    this.toggleEl("tab-input", "active", tab === "input");
+    this.toggleEl("tab-hasil", "active", tab === "hasil");
+    this.toggleEl("tab-template", "active", tab === "template");
+    this.toggleEl("tab-users", "active", tab === "users");
 
-    document.getElementById("panel-input").classList.toggle("hidden", tab !== "input");
-    document.getElementById("panel-hasil").classList.toggle("hidden", tab !== "hasil");
-    document.getElementById("panel-template").classList.toggle("hidden", tab !== "template");
-    document.getElementById("panel-users").classList.toggle("hidden", tab !== "users");
+    this.toggleEl("panel-input", "hidden", tab !== "input");
+    this.toggleEl("panel-hasil", "hidden", tab !== "hasil");
+    this.toggleEl("panel-template", "hidden", tab !== "template");
+    this.toggleEl("panel-users", "hidden", tab !== "users");
 
     if (tab === "hasil") LaporanModule.loadReports();
     if (tab === "template") LaporanModule.loadTemplateList();
