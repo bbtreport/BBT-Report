@@ -332,40 +332,9 @@ th {
   background: var(--bg-dark);
 }
 
-.text-center {
-  text-align: center;
-}
-
-.checklist-table input[type="radio"] {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--gold);
-  cursor: pointer;
-}
-
-.compact-checklist-list {
-  margin: 0;
-  padding-left: 16px;
-  font-size: 0.85rem;
-  line-height: 1.5;
-}
-
-.detail-cell {
-  max-width: 320px;
-  line-height: 1.45;
-}
-
-.badge-ok {
-  color: var(--success);
-  font-weight: bold;
-}
-
-.badge-wait {
-  color: var(--warning);
-}
 .col-meta-time,
 .col-meta-actor {
-  min-width: 215px;
+  min-width: 220px;
 }
 
 .meta-inline {
@@ -398,4 +367,36 @@ th {
 .sep-dot {
   color: var(--border);
   font-weight: bold;
+}
+
+.text-center {
+  text-align: center;
+}
+
+.checklist-table input[type="radio"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--gold);
+  cursor: pointer;
+}
+
+.compact-checklist-list {
+  margin: 0;
+  padding-left: 16px;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.detail-cell {
+  max-width: 320px;
+  line-height: 1.45;
+}
+
+.badge-ok {
+  color: var(--success);
+  font-weight: bold;
+}
+
+.badge-wait {
+  color: var(--warning);
 }
