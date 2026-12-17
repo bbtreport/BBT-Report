@@ -214,7 +214,8 @@ const LaporanModule = {
     const user = AuthModule.currentUser;
     const periode = document.getElementById("inp-periode").value;
     const jamInput = document.getElementById("inp-jam").value || this.getCurrentTimeString();
-    const areaPosisi = document.getElementById("inp-area").value.trim();
+    const areaEl = document.getElementById("inp-area");
+    const areaPosisi = areaEl ? (String(areaEl.value || "").trim() || "-") : "-";
     const ringkasanAsli = document.getElementById("inp-ringkasan").value;
     const checklistItems = this.collectChecklistItems();
 
@@ -258,7 +259,7 @@ const LaporanModule = {
 
   cleanRingkasanDisplay(text) {
     return String(text || "")
-      .replace(/^\[(Harian|Mingguan|Bulanan)\]\s*/i, "")
+      .replace(/^[(Harian|Mingguan|Bulanan)]\s*/i, "")
       .replace(/^\[Area:[^\]]+\]\s*/i, "")
       .replace(/^\[Jam\s+[0-9:]{5,8}\]\s*/i, "");
   },
@@ -359,15 +360,27 @@ const LaporanModule = {
 
       return `
         <tr>
-          <td>
-            <span class="pill-periode">${r.periode || "Harian"}</span><br>
-            <strong>${tanggalTampil}</strong><br>
-            <span class="text-muted small-text">${r.shift} · Jam ${r.jamInput || "-"}</span>
+          <td class="col-meta-time">
+            <div class="meta-inline">
+              <span class="pill-periode">${r.periode || "Harian"}</span>
+              <strong class="date-text">${tanggalTampil}</strong>
+            </div>
+            <div class="sub-meta-inline">
+              <span>${r.shift || "-"}</span>
+              <span class="sep-dot">·</span>
+              <span>Jam ${r.jamInput || "-"}</span>
+            </div>
           </td>
-          <td>
-            <span class="section-tag">[${r.section}]</span> <strong>${r.pelapor}</strong><br>
-            <span class="text-muted small-text">Area: ${r.areaPosisi || "-"}</span><br>
-            <span class="text-muted small-text">Jabatan: ${roleLabel}</span>
+          <td class="col-meta-actor">
+            <div class="meta-inline">
+              <span class="section-tag">[${r.section}]</span>
+              <strong class="actor-name">${r.pelapor}</strong>
+            </div>
+            <div class="sub-meta-inline">
+              <span>Area: ${r.areaPosisi || "-"}</span>
+              <span class="sep-dot">·</span>
+              <span>${roleLabel}</span>
+            </div>
           </td>
           <td>${this.renderChecklistSummaryHtml(r.checklistItems, r.detailKhusus)}</td>
           <td>
@@ -548,8 +561,4 @@ const LaporanModule = {
       });
       alert(res.message);
       if (res.status === "success") this.loadTemplateList();
-    } catch (err) {
-      alert("Gagal menghapus template.");
     }
-  }
-};
