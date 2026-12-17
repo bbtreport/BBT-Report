@@ -35,7 +35,7 @@ body {
 }
 
 .small-text {
-  font-size: 0.9rem;
+  font-size: 0.85rem;
 }
 
 .error-text {
@@ -46,14 +46,27 @@ body {
 
 .danger-note {
   color: var(--danger);
+  margin-top: 4px;
 }
 
 .section-tag {
   color: var(--gold);
 }
 
+.pill-periode {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  background: rgba(212, 175, 55, 0.14);
+  color: var(--gold);
+  border: 1px solid rgba(212, 175, 55, 0.35);
+  margin-bottom: 4px;
+}
+
 .container {
-  max-width: 1000px;
+  max-width: 1160px;
   margin: 0 auto;
   padding: 20px;
 }
@@ -120,12 +133,15 @@ h1, h2, h3 {
 .dynamic-section {
   border-top: 1px dashed var(--border);
   padding-top: 15px;
-  margin-top: 10px;
+  margin-top: 15px;
+  margin-bottom: 15px;
 }
 
 .dynamic-title {
   color: var(--gold);
   font-weight: bold;
+  margin-top: 0;
+  margin-bottom: 10px;
 }
 
 label {
@@ -167,8 +183,26 @@ input[readonly] {
   gap: 15px;
 }
 
-@media (max-width: 600px) {
-  .grid-2 {
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 15px;
+}
+
+.grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 15px;
+}
+
+@media (max-width: 900px) {
+  .grid-4 {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .grid-2, .grid-3, .grid-4 {
     grid-template-columns: 1fr;
   }
 }
@@ -290,38 +324,12 @@ th, td {
   padding: 12px;
   text-align: left;
   border-bottom: 1px solid var(--border);
+  vertical-align: top;
 }
 
 th {
   color: var(--gold);
   background: var(--bg-dark);
-}
-
-.badge-ok {
-  color: var(--success);
-  font-weight: bold;
-}
-
-.badge-wait {
-  color: var(--warning);
-}
-
-.grid-4 {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 15px;
-}
-
-@media (max-width: 900px) {
-  .grid-4 {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-
-@media (max-width: 600px) {
-  .grid-4 {
-    grid-template-columns: 1fr;
-  }
 }
 
 .text-center {
@@ -340,4 +348,18 @@ th {
   padding-left: 16px;
   font-size: 0.85rem;
   line-height: 1.5;
+}
+
+.detail-cell {
+  max-width: 320px;
+  line-height: 1.45;
+}
+
+.badge-ok {
+  color: var(--success);
+  font-weight: bold;
+}
+
+.badge-wait {
+  color: var(--warning);
 }
