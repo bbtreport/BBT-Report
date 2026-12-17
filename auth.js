@@ -20,6 +20,7 @@ const AuthModule = {
 
   getRoleLabel(role) {
     const map = {
+      ALL: "Semua Jabatan",
       rank_and_file: "Rank & File",
       junior_supervisor: "Junior Supervisor",
       supervisor: "Supervisor",
@@ -112,9 +113,11 @@ const AuthModule = {
       document.getElementById("tab-template").classList.remove("hidden");
 
       const secSelect = document.getElementById("new-section");
+      const tplSecSelect = document.getElementById("tpl-section");
       if (!this.isCrossSectionUser()) {
         secSelect.value = user.section;
         secSelect.disabled = true;
+        tplSecSelect.value = user.section;
       } else {
         secSelect.disabled = false;
       }
