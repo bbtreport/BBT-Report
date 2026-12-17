@@ -1,7 +1,7 @@
 const AuthModule = {
   currentUser: null,
-  REPORT_VIEWER_ROLES: ["supervisor", "manager", "executive"],
-  USER_MANAGER_ROLES: ["manager", "executive"],
+  REPORT_VIEWER_ROLES: ["rank_and_file", "junior_supervisor", "supervisor", "executive", "manager"],
+  USER_MANAGER_ROLES: ["supervisor", "executive", "manager"],
 
   getSavedSession() {
     const raw = localStorage.getItem(APP_CONFIG.SESSION_KEY);
@@ -18,8 +18,20 @@ const AuthModule = {
     localStorage.removeItem(APP_CONFIG.SESSION_KEY);
   },
 
+  getRoleLabel(role) {
+    const map = {
+      rank_and_file: "Rank & File",
+      junior_supervisor: "Junior Supervisor",
+      supervisor: "Supervisor",
+      executive: "Executive",
+      manager: "Manager"
+    };
+    return map[role] || role;
+  },
+
   canViewReports() {
-    return Boolean(this.currentUser && this.REPORT_VIEWER_ROLES.includes(String(this.currentUser.role).trim()));
+    if (!this.currentUser) return false;
+    return this.REPORT_VIEWER_ROLES.includes(String(this.currentUser.role).trim());
   },
 
   canExportReports() {
@@ -34,8 +46,9 @@ const AuthModule = {
 
   isCrossSectionUser() {
     if (!this.currentUser) return false;
+    const role = String(this.currentUser.role).trim();
     const sec = String(this.currentUser.section).trim();
-    return sec === "Admin" || sec === "ALL";
+    return role === "manager" || sec === "Admin" || sec === "ALL";
   },
 
   getActiveSection() {
@@ -43,10 +56,35 @@ const AuthModule = {
     return String(this.currentUser.section).trim() === "ALL" ? "Admin" : String(this.currentUser.section).trim();
   },
 
+  canValidateReport(reportItem) {
+    if (!this.currentUser || !reportItem) return false;
+
+    const myRole = String(this.currentUser.role).trim();
+    const mySection = String(this.currentUser.section).trim();
+    const targetRole = String(reportItem.pelaporRole || "").trim();
+    const targetSection = String(reportItem.section || "").trim();
+
+    if (myRole === "manager") {
+      return targetRole === "executive";
+    }
+
+    if (myRole === "executive") {
+      const sectionMatch = (mySection === "ALL" || mySection === "Admin" || mySection === targetSection);
+      return sectionMatch && targetRole === "supervisor";
+    }
+
+    if (myRole === "supervisor") {
+      const sectionMatch = (mySection === "ALL" || mySection === "Admin" || mySection === targetSection);
+      return sectionMatch && (targetRole === "rank_and_file" || targetRole === "junior_supervisor");
+    }
+
+    return false;
+  },
+
   applyPermissionsToUI() {
     const user = this.currentUser;
     document.getElementById("user-info").innerHTML =
-      `Halo, <span>${user.nama}</span> | Section: <span>${user.section}</span> | Jabatan: <span>${String(user.role).toUpperCase()}</span>`;
+      `Halo, <span>${user.nama}</span> | Section: <span>${user.section}</span> | Jabatan: <span>${this.getRoleLabel(user.role).toUpperCase()}</span>`;
 
     if (this.canViewReports()) {
       document.getElementById("tab-hasil").classList.remove("hidden");
@@ -71,6 +109,8 @@ const AuthModule = {
 
     if (this.canManageUsers()) {
       document.getElementById("tab-users").classList.remove("hidden");
+      document.getElementById("tab-template").classList.remove("hidden");
+
       const secSelect = document.getElementById("new-section");
       if (!this.isCrossSectionUser()) {
         secSelect.value = user.section;
@@ -80,6 +120,7 @@ const AuthModule = {
       }
     } else {
       document.getElementById("tab-users").classList.add("hidden");
+      document.getElementById("tab-template").classList.add("hidden");
     }
   },
 
@@ -164,7 +205,7 @@ const AuthModule = {
             <td>${u.nama}</td>
             <td><code>${u.username}</code></td>
             <td><span class="section-tag">${u.section}</span></td>
-            <td>${u.role}</td>
+            <td>${this.getRoleLabel(u.role)} <code>(${u.role})</code></td>
             <td>
               ${u.username !== this.currentUser.username
                 ? `<button type="button" class="btn-danger btn-sm" onclick="AuthModule.deleteUser('${u.username}')">Hapus</button>`
