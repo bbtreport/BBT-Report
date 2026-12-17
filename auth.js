@@ -1,5 +1,7 @@
 const AuthModule = {
   currentUser: null,
+  REPORT_VIEWER_ROLES: ["supervisor", "manager", "executive"],
+  USER_MANAGER_ROLES: ["manager", "executive"],
 
   getSavedSession() {
     const raw = localStorage.getItem(APP_CONFIG.SESSION_KEY);
@@ -17,42 +19,54 @@ const AuthModule = {
   },
 
   canViewReports() {
-    return this.currentUser && (this.currentUser.role === "supervisor" || this.currentUser.role === "executive");
+    return Boolean(this.currentUser && this.REPORT_VIEWER_ROLES.includes(String(this.currentUser.role).trim()));
+  },
+
+  canExportReports() {
+    return this.canViewReports();
   },
 
   canManageUsers() {
-    return this.currentUser && (
-      this.currentUser.role === "executive" ||
-      this.currentUser.section === "Admin" ||
-      this.currentUser.section === "ALL"
-    );
+    if (!this.currentUser) return false;
+    const role = String(this.currentUser.role).trim();
+    return this.USER_MANAGER_ROLES.includes(role) || this.isCrossSectionUser();
   },
 
   isCrossSectionUser() {
-    return this.currentUser && (this.currentUser.section === "Admin" || this.currentUser.section === "ALL");
+    if (!this.currentUser) return false;
+    const sec = String(this.currentUser.section).trim();
+    return sec === "Admin" || sec === "ALL";
   },
 
   getActiveSection() {
     if (!this.currentUser) return "Admin";
-    return this.currentUser.section === "ALL" ? "Admin" : this.currentUser.section;
+    return String(this.currentUser.section).trim() === "ALL" ? "Admin" : String(this.currentUser.section).trim();
   },
 
   applyPermissionsToUI() {
     const user = this.currentUser;
     document.getElementById("user-info").innerHTML =
-      `Halo, <span>${user.nama}</span> | Section: <span>${user.section}</span> | Jabatan: <span>${user.role.toUpperCase()}</span>`;
+      `Halo, <span>${user.nama}</span> | Section: <span>${user.section}</span> | Jabatan: <span>${String(user.role).toUpperCase()}</span>`;
 
     if (this.canViewReports()) {
       document.getElementById("tab-hasil").classList.remove("hidden");
+      document.getElementById("executive-kpi").classList.remove("hidden");
 
-      if (user.role === "executive") {
-        document.getElementById("executive-kpi").classList.remove("hidden");
+      if (this.canExportReports()) {
         document.getElementById("btn-export").classList.remove("hidden");
+      } else {
+        document.getElementById("btn-export").classList.add("hidden");
       }
 
       if (this.isCrossSectionUser()) {
         document.getElementById("filter-section").classList.remove("hidden");
+      } else {
+        document.getElementById("filter-section").classList.add("hidden");
       }
+    } else {
+      document.getElementById("tab-hasil").classList.add("hidden");
+      document.getElementById("executive-kpi").classList.add("hidden");
+      document.getElementById("btn-export").classList.add("hidden");
     }
 
     if (this.canManageUsers()) {
@@ -64,6 +78,8 @@ const AuthModule = {
       } else {
         secSelect.disabled = false;
       }
+    } else {
+      document.getElementById("tab-users").classList.add("hidden");
     }
   },
 
