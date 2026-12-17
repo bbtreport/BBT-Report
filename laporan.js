@@ -546,6 +546,26 @@ const LaporanModule = {
     }
   },
 
+  populateLevelLaporan(user) {
+    const levelSelect = document.getElementById("inp-level-laporan");
+    if (!levelSelect) return;
+
+    const role = user ? String(user.role).trim() : "rank_and_file";
+
+    if (role === "supervisor" || role === "junior_supervisor") {
+      levelSelect.disabled = false;
+      levelSelect.innerHTML = `
+        <option value="supervisor">Supervisor (Backup / Level SPV)</option>
+        <option value="junior_supervisor">Junior Supervisor (Level Jr SPV)</option>
+      `;
+      levelSelect.value = role;
+    } else {
+      levelSelect.disabled = true;
+      levelSelect.innerHTML = `<option value="${role}">${AuthModule.getRoleLabel(role)}</option>`;
+      levelSelect.value = role;
+    }
+  },
+  
   editTemplate(id) {
     const item = this.allTemplates.find(t => t.id === id);
     if (!item) return;
