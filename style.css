@@ -363,3 +363,39 @@ th {
 .badge-wait {
   color: var(--warning);
 }
+.col-meta-time,
+.col-meta-actor {
+  min-width: 215px;
+}
+
+.meta-inline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.meta-inline .pill-periode {
+  margin-bottom: 0;
+  white-space: nowrap;
+}
+
+.date-text,
+.actor-name {
+  white-space: nowrap;
+}
+
+.sub-meta-inline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.sep-dot {
+  color: var(--border);
+  font-weight: bold;
+}
