@@ -111,6 +111,11 @@ const LaporanModule = {
   },
 
   async loadReports() {
+    if (!AuthModule.canViewReports()) {
+      alert("Akses Ditolak!");
+      return;
+    }
+
     const tbody = document.getElementById("tbody-laporan");
     tbody.innerHTML = `<tr><td colspan="6">Memuat data laporan...</td></tr>`;
 
@@ -164,7 +169,12 @@ const LaporanModule = {
   },
 
   async verifyReport(idLaporan) {
+    if (!AuthModule.canViewReports()) {
+      alert("Akses Ditolak!");
+      return;
+    }
     if (!confirm("Tandai laporan ini sebagai Terverifikasi?")) return;
+
     try {
       const data = await callApi({
         action: "verifikasiLaporan",
@@ -181,16 +191,31 @@ const LaporanModule = {
   },
 
   exportCSV() {
+    if (!AuthModule.canExportReports()) {
+      alert("Anda tidak memiliki hak akses untuk mengekspor laporan.");
+      return;
+    }
+
     const rowsToExport = this.getFilteredReports();
-    let csv = "ID,Tanggal Shift,Shift,Section,Pelapor,Detail Khusus,Ringkasan,Kendala,Status\n";
+    const activeFilter = AuthModule.isCrossSectionUser()
+      ? document.getElementById("filter-section").value
+      : AuthModule.currentUser.section;
+
+    // BOM UTF-8 agar karakter dan pemisah kolom rapi saat dibuka di Excel
+    let csv = "\uFEFFID,Tanggal Shift,Shift,Section,Pelapor,Detail Khusus,Ringkasan,Kendala,Status\n";
     rowsToExport.forEach(r => {
-      csv += `"${r.id}","${r.tanggalShift}","${r.shift}","${r.section}","${r.pelapor}","${r.detailKhusus}","${r.ringkasan.replace(/"/g, '""')}","${r.kendala.replace(/"/g, '""')}","${r.status}"\n`;
+      const safeDetail = String(r.detailKhusus || "").replace(/"/g, '""');
+      const safeRingkasan = String(r.ringkasan || "").replace(/"/g, '""');
+      const safeKendala = String(r.kendala || "").replace(/"/g, '""');
+      csv += `"${r.id}","${r.tanggalShift}","${r.shift}","${r.section}","${r.pelapor}","${safeDetail}","${safeRingkasan}","${safeKendala}","${r.status}"\n`;
     });
-    const blob = new Blob([csv], { type: "text/csv" });
+
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `Laporan_${AuthModule.currentUser.section}_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `Laporan_${activeFilter}_${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
+    window.URL.revokeObjectURL(url);
   }
 };
