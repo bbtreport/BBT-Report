@@ -85,7 +85,7 @@
         </form>
       </section>
 
-      <!-- PANEL HASIL LAPORAN (Supervisor & Executive) -->
+      <!-- PANEL HASIL LAPORAN (Supervisor, Manager & Executive) -->
       <section id="panel-hasil" class="card hidden">
         <div class="panel-header">
           <h3 class="no-margin">Rekap Laporan Masuk</h3>
@@ -135,7 +135,7 @@
         </div>
       </section>
 
-      <!-- PANEL KELOLA USER (Executive / Admin / ALL) -->
+      <!-- PANEL KELOLA USER -->
       <section id="panel-users" class="card hidden">
         <h3>Tambah Akun User Baru</h3>
         <form id="form-add-user" class="form-divider">
@@ -171,7 +171,8 @@
             <label for="new-role">Jabatan (Role)</label>
             <select id="new-role" required>
               <option value="rank_and_file">Rank &amp; File (Hanya Input Laporan)</option>
-              <option value="supervisor">Supervisor (Input &amp; Verifikasi Laporan Section)</option>
+              <option value="supervisor">Supervisor (Input, Lihat &amp; Export Laporan Section)</option>
+              <option value="manager">Manager (Input, Lihat, Export &amp; Kelola User)</option>
               <option value="executive">Executive (Full Akses &amp; Export)</option>
             </select>
           </div>
