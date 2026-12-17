@@ -19,7 +19,8 @@ const AppController = {
     });
 
     document.getElementById("inp-periode").addEventListener("change", (e) => {
-      LaporanModule.loadChecklistTemplate(AuthModule.getActiveSection(), e.target.value);
+      const role = AuthModule.currentUser ? AuthModule.currentUser.role : "rank_and_file";
+      LaporanModule.loadChecklistTemplate(AuthModule.getActiveSection(), e.target.value, role);
     });
 
     document.getElementById("inp-shift").addEventListener("change", (e) => {
@@ -35,6 +36,7 @@ const AppController = {
     document.getElementById("form-template").addEventListener("submit", (e) => LaporanModule.saveTemplate(e));
     document.getElementById("btn-cancel-tpl").addEventListener("click", () => LaporanModule.cancelEditTemplate());
     document.getElementById("tpl-filter-section").addEventListener("change", () => LaporanModule.loadTemplateList());
+    document.getElementById("tpl-filter-jabatan").addEventListener("change", () => LaporanModule.loadTemplateList());
     document.getElementById("btn-refresh-tpl").addEventListener("click", () => LaporanModule.loadTemplateList());
 
     document.getElementById("form-add-user").addEventListener("submit", (e) => AuthModule.handleAddUser(e));
