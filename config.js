@@ -1,11 +1,10 @@
 const APP_CONFIG = {
-  API_URL: "https://script.google.com/macros/s/AKfycbzOPcKQlPLN41NZZWJo5fvdAn5rUsqZzsbdx24L88mC-U8GhBpA_XdinTuias46Q7jw/exec",
+  API_URL: "PASTE_URL_WEB_APP_APPS_SCRIPT_DISINI",
   SESSION_KEY: "deptSession",
   SHIFTS: [
     "Pagi (07:00 - 15:00)",
     "Siang (11:00 - 19:00)",
-    "Full Day (07:00 - 19:00)",
-    "Malam"
+    "Full Day (07:00 - 19:00)"
   ],
   SECTION_FIELDS: {
     VIP: [
