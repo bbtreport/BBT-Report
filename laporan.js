@@ -44,7 +44,10 @@ const LaporanModule = {
     const shifts = (typeof APP_CONFIG !== "undefined" && Array.isArray(APP_CONFIG.SHIFTS) && APP_CONFIG.SHIFTS.length > 0)
       ? APP_CONFIG.SHIFTS
       : ["Pagi (07:00 - 15:00)", "Siang (11:00 - 19:00)", "Full Day (07:00 - 19:00)"];
-    shiftSelect.innerHTML = shifts.map(s => `<option value="${s}">${s}</option>`).join("");
+
+    if (shiftSelect) {
+      shiftSelect.innerHTML = shifts.map(s => `<option value="${s}">${s}</option>`).join("");
+    }
     this.resetForm();
   },
 
@@ -64,18 +67,46 @@ const LaporanModule = {
   },
 
   async resetForm() {
-    const activeSection = AuthModule.getActiveSection();
-    const user = AuthModule.currentUser;
+    const activeSection = (typeof AuthModule !== "undefined" && AuthModule.getActiveSection)
+      ? AuthModule.getActiveSection()
+      : "VIP";
+    const user = (typeof AuthModule !== "undefined") ? AuthModule.currentUser : null;
 
-    document.getElementById("form-laporan").reset();
-    document.getElementById("inp-section").value = activeSection;
-    document.getElementById("inp-pelapor").value = user ? `${user.nama} (${AuthModule.getRoleLabel(user.role)})` : "";
-    document.getElementById("form-title").innerText = `Form Laporan & Checklist — Section ${activeSection}`;
-    document.getElementById("inp-tanggal").valueAsDate = new Date();
-    document.getElementById("inp-jam").value = this.getCurrentTimeString();
+    const formEl = document.getElementById("form-laporan");
+    if (formEl) formEl.reset();
+
+    const secEl = document.getElementById("inp-section");
+    if (secEl) secEl.value = activeSection;
+
+    const pelaporEl = document.getElementById("inp-pelapor");
+    if (pelaporEl) {
+      pelaporEl.value = user ? `${user.nama} (${AuthModule.getRoleLabel(user.role)})` : "";
+    }
+
+    const titleEl = document.getElementById("form-title");
+    if (titleEl) titleEl.innerText = `Form Laporan & Checklist — Section ${activeSection}`;
+
+    const tglEl = document.getElementById("inp-tanggal");
+    if (tglEl) {
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, "0");
+      const dd = String(now.getDate()).padStart(2, "0");
+      tglEl.value = `${yyyy}-${mm}-${dd}`;
+    }
+
+    const jamEl = document.getElementById("inp-jam");
+    if (jamEl) jamEl.value = this.getCurrentTimeString();
+
+    const shiftEl = document.getElementById("inp-shift");
+    if (shiftEl && (!shiftEl.options || shiftEl.options.length === 0)) {
+      const fallbackShifts = ["Pagi (07:00 - 15:00)", "Siang (11:00 - 19:00)", "Full Day (07:00 - 19:00)"];
+      shiftEl.innerHTML = fallbackShifts.map(s => `<option value="${s}">${s}</option>`).join("");
+    }
 
     this.populatePeriodes(activeSection);
-    const selectedPeriode = document.getElementById("inp-periode").value || "Harian";
+    const periodeEl = document.getElementById("inp-periode");
+    const selectedPeriode = (periodeEl && periodeEl.value) ? periodeEl.value : "Harian";
     const selectedRole = user ? user.role : "rank_and_file";
 
     await this.loadChecklistTemplate(activeSection, selectedPeriode, selectedRole);
@@ -83,8 +114,10 @@ const LaporanModule = {
 
   async loadChecklistTemplate(section, periode, jabatan) {
     const tbody = document.getElementById("tbody-checklist-form");
-    const role = jabatan || (AuthModule.currentUser ? AuthModule.currentUser.role : "rank_and_file");
-    tbody.innerHTML = `<tr><td colspan="6">Memuat template checklist ${section} (${periode})...</td></tr>`;
+    const role = jabatan || (AuthModule && AuthModule.currentUser ? AuthModule.currentUser.role : "rank_and_file");
+    if (tbody) {
+      tbody.innerHTML = `<tr><td colspan="6">Memuat template checklist ${section} (${periode})...</td></tr>`;
+    }
 
     try {
       const res = await callApi({
@@ -93,7 +126,7 @@ const LaporanModule = {
         periode,
         jabatan: role
       });
-      if (res.status === "success" && Array.isArray(res.data) && res.data.length > 0) {
+      if (res && res.status === "success" && Array.isArray(res.data) && res.data.length > 0) {
         this.templateItems = res.data;
       } else {
         this.templateItems = this.getFallbackTemplate(section);
@@ -102,7 +135,8 @@ const LaporanModule = {
       this.templateItems = this.getFallbackTemplate(section);
     }
 
-    this.renderChecklistByShift(document.getElementById("inp-shift").value);
+    const shiftEl = document.getElementById("inp-shift");
+    this.renderChecklistByShift(shiftEl ? shiftEl.value : "Pagi");
   },
 
   getFallbackTemplate(section) {
@@ -116,6 +150,8 @@ const LaporanModule = {
 
   renderChecklistByShift(shiftValue) {
     const tbody = document.getElementById("tbody-checklist-form");
+    if (!tbody) return;
+
     const shiftLower = String(shiftValue || "").toLowerCase();
 
     const visibleItems = this.templateItems.filter(it => {
@@ -166,15 +202,25 @@ const LaporanModule = {
   async handleSubmit(e) {
     e.preventDefault();
     const btn = document.getElementById("btn-submit");
-    btn.disabled = true;
-    btn.innerText = "Mengirim...";
+    if (btn) {
+      btn.disabled = true;
+      btn.innerText = "Mengirim...";
+    }
 
     const user = AuthModule.currentUser;
-    const periode = document.getElementById("inp-periode").value;
-    const jamInput = document.getElementById("inp-jam").value || this.getCurrentTimeString();
+    const periodeEl = document.getElementById("inp-periode");
+    const jamEl = document.getElementById("inp-jam");
     const areaEl = document.getElementById("inp-area");
+    const ringkasanEl = document.getElementById("inp-ringkasan");
+    const kendalaEl = document.getElementById("inp-kendala");
+    const shiftEl = document.getElementById("inp-shift");
+    const sectionEl = document.getElementById("inp-section");
+    const tanggalEl = document.getElementById("inp-tanggal");
+
+    const periode = periodeEl ? periodeEl.value : "Harian";
+    const jamInput = (jamEl && jamEl.value) ? jamEl.value : this.getCurrentTimeString();
     const areaPosisi = areaEl ? (String(areaEl.value || "").trim() || "-") : "-";
-    const ringkasanAsli = document.getElementById("inp-ringkasan").value;
+    const ringkasanAsli = ringkasanEl ? ringkasanEl.value : "";
     const checklistItems = this.collectChecklistItems();
 
     const dataKhusus = {
@@ -186,16 +232,16 @@ const LaporanModule = {
 
     const payload = {
       action: "submitLaporan",
-      tanggalShift: document.getElementById("inp-tanggal").value,
+      tanggalShift: tanggalEl ? tanggalEl.value : "",
       jamInput,
       areaPosisi,
       periode,
-      shift: document.getElementById("inp-shift").value,
-      section: document.getElementById("inp-section").value,
+      shift: shiftEl ? shiftEl.value : "",
+      section: sectionEl ? sectionEl.value : AuthModule.getActiveSection(),
       pelapor: user.nama,
       pelaporRole: user.role,
       ringkasan: `[${periode}] [Area: ${areaPosisi}] [Jam ${jamInput}] ${ringkasanAsli}`,
-      kendala: document.getElementById("inp-kendala").value,
+      kendala: kendalaEl ? kendalaEl.value : "",
       dataKhusus
     };
 
@@ -206,8 +252,10 @@ const LaporanModule = {
     } catch (err) {
       alert("Terjadi kesalahan saat mengirim laporan.");
     } finally {
-      btn.disabled = false;
-      btn.innerText = "Kirim Laporan";
+      if (btn) {
+        btn.disabled = false;
+        btn.innerText = "Kirim Laporan";
+      }
     }
   },
 
@@ -223,8 +271,10 @@ const LaporanModule = {
     const myRole = String(user.role).trim();
     const mySection = String(user.section).trim();
     const myName = String(user.nama).trim();
-    const filterPeriode = document.getElementById("filter-periode").value;
-    const filterSec = document.getElementById("filter-section").value;
+    const filterPeriodeEl = document.getElementById("filter-periode");
+    const filterSecEl = document.getElementById("filter-section");
+    const filterPeriode = filterPeriodeEl ? filterPeriodeEl.value : "ALL";
+    const filterSec = filterSecEl ? filterSecEl.value : "ALL";
 
     return this.allReports.filter(item => {
       const rowSection = String(item.section || "").trim();
@@ -257,7 +307,7 @@ const LaporanModule = {
 
   async loadReports() {
     const tbody = document.getElementById("tbody-laporan");
-    tbody.innerHTML = `<tr><td colspan="6">Memuat data laporan...</td></tr>`;
+    if (tbody) tbody.innerHTML = `<tr><td colspan="6">Memuat data laporan...</td></tr>`;
 
     try {
       const result = await callApi({
@@ -267,14 +317,14 @@ const LaporanModule = {
         nama: AuthModule.currentUser.nama
       });
 
-      if (result.status === "success") {
-        this.allReports = result.data;
+      if (result && result.status === "success") {
+        this.allReports = result.data || [];
         this.renderTable();
-      } else {
-        tbody.innerHTML = `<tr><td colspan="6" class="danger-note">${result.message}</td></tr>`;
+      } else if (tbody) {
+        tbody.innerHTML = `<tr><td colspan="6" class="danger-note">${result ? result.message : "Gagal memuat data."}</td></tr>`;
       }
     } catch (err) {
-      tbody.innerHTML = `<tr><td colspan="6" class="danger-note">Gagal memuat data.</td></tr>`;
+      if (tbody) tbody.innerHTML = `<tr><td colspan="6" class="danger-note">Gagal memuat data.</td></tr>`;
     }
   },
 
@@ -294,12 +344,17 @@ const LaporanModule = {
 
   renderTable() {
     const tbody = document.getElementById("tbody-laporan");
+    if (!tbody) return;
+
     const filtered = this.getFilteredReports();
 
     const verifiedCount = filtered.filter(i => String(i.status).includes("Terverifikasi")).length;
-    document.getElementById("kpi-total").innerText = filtered.length;
-    document.getElementById("kpi-verified").innerText = verifiedCount;
-    document.getElementById("kpi-pending").innerText = filtered.length - verifiedCount;
+    const kpiTotal = document.getElementById("kpi-total");
+    const kpiVerified = document.getElementById("kpi-verified");
+    const kpiPending = document.getElementById("kpi-pending");
+    if (kpiTotal) kpiTotal.innerText = filtered.length;
+    if (kpiVerified) kpiVerified.innerText = verifiedCount;
+    if (kpiPending) kpiPending.innerText = filtered.length - verifiedCount;
 
     if (filtered.length === 0) {
       tbody.innerHTML = `<tr><td colspan="6">Belum ada laporan untuk ditampilkan.</td></tr>`;
@@ -362,8 +417,8 @@ const LaporanModule = {
         section: AuthModule.currentUser.section,
         verifikator: AuthModule.currentUser.nama
       });
-      if (data.status === "success") this.loadReports();
-      else alert(data.message);
+      if (data && data.status === "success") this.loadReports();
+      else alert(data ? data.message : "Gagal memvalidasi laporan.");
     } catch (err) {
       alert("Gagal memvalidasi laporan.");
     }
@@ -416,9 +471,11 @@ const LaporanModule = {
 
   async loadTemplateList() {
     const tbody = document.getElementById("tbody-template");
-    const filterSec = document.getElementById("tpl-filter-section").value;
-    const filterJab = document.getElementById("tpl-filter-jabatan").value;
-    tbody.innerHTML = `<tr><td colspan="6">Memuat daftar template...</td></tr>`;
+    const filterSecEl = document.getElementById("tpl-filter-section");
+    const filterJabEl = document.getElementById("tpl-filter-jabatan");
+    const filterSec = filterSecEl ? filterSecEl.value : "VIP";
+    const filterJab = filterJabEl ? filterJabEl.value : "ALL";
+    if (tbody) tbody.innerHTML = `<tr><td colspan="6">Memuat daftar template...</td></tr>`;
 
     try {
       const res = await callApi({
@@ -428,8 +485,9 @@ const LaporanModule = {
         jabatan: filterJab,
         includeAllRoles: true
       });
-      if (res.status === "success") {
-        this.allTemplates = res.data;
+      if (res && res.status === "success") {
+        this.allTemplates = res.data || [];
+        if (!tbody) return;
         if (this.allTemplates.length === 0) {
           tbody.innerHTML = `<tr><td colspan="6">Belum ada poin template untuk filter ini.</td></tr>`;
           return;
@@ -449,15 +507,17 @@ const LaporanModule = {
         `).join("");
       }
     } catch (err) {
-      tbody.innerHTML = `<tr><td colspan="6" class="danger-note">Gagal memuat template.</td></tr>`;
+      if (tbody) tbody.innerHTML = `<tr><td colspan="6" class="danger-note">Gagal memuat template.</td></tr>`;
     }
   },
 
   async saveTemplate(e) {
     e.preventDefault();
     const btn = document.getElementById("btn-save-tpl");
-    btn.disabled = true;
-    btn.innerText = "Menyimpan...";
+    if (btn) {
+      btn.disabled = true;
+      btn.innerText = "Menyimpan...";
+    }
 
     try {
       const res = await callApi({
@@ -479,8 +539,10 @@ const LaporanModule = {
     } catch (err) {
       alert("Gagal menyimpan template.");
     } finally {
-      btn.disabled = false;
-      btn.innerText = "+ Simpan Point Template";
+      if (btn) {
+        btn.disabled = false;
+        btn.innerText = "+ Simpan Point Template";
+      }
     }
   },
 
@@ -498,10 +560,14 @@ const LaporanModule = {
   },
 
   cancelEditTemplate() {
-    document.getElementById("form-template").reset();
-    document.getElementById("tpl-id").value = "";
-    document.getElementById("btn-save-tpl").innerText = "+ Simpan Point Template";
-    document.getElementById("btn-cancel-tpl").classList.add("hidden");
+    const formTpl = document.getElementById("form-template");
+    if (formTpl) formTpl.reset();
+    const idEl = document.getElementById("tpl-id");
+    if (idEl) idEl.value = "";
+    const btnSave = document.getElementById("btn-save-tpl");
+    if (btnSave) btnSave.innerText = "+ Simpan Point Template";
+    const btnCancel = document.getElementById("btn-cancel-tpl");
+    if (btnCancel) btnCancel.classList.add("hidden");
   },
 
   async deleteTemplate(id) {
