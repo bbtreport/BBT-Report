@@ -30,6 +30,22 @@ const AuthModule = {
     return map[role] || role;
   },
 
+  canSwitchSpvJrLevel() {
+    if (!this.currentUser) return false;
+    const role = String(this.currentUser.role).trim();
+    return role === "supervisor" || role === "junior_supervisor";
+  },
+
+  getEffectiveReportRole() {
+    if (!this.currentUser) return "rank_and_file";
+    const defaultRole = String(this.currentUser.role).trim();
+    const levelEl = document.getElementById("inp-level-laporan");
+    if (this.canSwitchSpvJrLevel() && levelEl && levelEl.value) {
+      return String(levelEl.value).trim();
+    }
+    return defaultRole;
+  },
+
   canViewReports() {
     if (!this.currentUser) return false;
     return this.REPORT_VIEWER_ROLES.includes(String(this.currentUser.role).trim());
@@ -84,46 +100,57 @@ const AuthModule = {
 
   applyPermissionsToUI() {
     const user = this.currentUser;
-    document.getElementById("user-info").innerHTML =
-      `Halo, <span>${user.nama}</span> | Section: <span>${user.section}</span> | Jabatan: <span>${this.getRoleLabel(user.role).toUpperCase()}</span>`;
-
-    if (this.canViewReports()) {
-      document.getElementById("tab-hasil").classList.remove("hidden");
-      document.getElementById("executive-kpi").classList.remove("hidden");
-
-      if (this.canExportReports()) {
-        document.getElementById("btn-export").classList.remove("hidden");
-      } else {
-        document.getElementById("btn-export").classList.add("hidden");
-      }
-
-      if (this.isCrossSectionUser()) {
-        document.getElementById("filter-section").classList.remove("hidden");
-      } else {
-        document.getElementById("filter-section").classList.add("hidden");
-      }
-    } else {
-      document.getElementById("tab-hasil").classList.add("hidden");
-      document.getElementById("executive-kpi").classList.add("hidden");
-      document.getElementById("btn-export").classList.add("hidden");
+    const userInfoEl = document.getElementById("user-info");
+    if (userInfoEl) {
+      userInfoEl.innerHTML =
+        `Halo, <span>${user.nama}</span> | Section: <span>${user.section}</span> | Jabatan: <span>${this.getRoleLabel(user.role).toUpperCase()}</span>`;
     }
 
+    const tabHasil = document.getElementById("tab-hasil");
+    const execKpi = document.getElementById("executive-kpi");
+    const btnExport = document.getElementById("btn-export");
+    const filterSection = document.getElementById("filter-section");
+
+    if (this.canViewReports()) {
+      if (tabHasil) tabHasil.classList.remove("hidden");
+      if (execKpi) execKpi.classList.remove("hidden");
+
+      if (btnExport) {
+        btnExport.classList.toggle("hidden", !this.canExportReports());
+      }
+
+      if (filterSection) {
+        filterSection.classList.toggle("hidden", !this.isCrossSectionUser());
+      }
+    } else {
+      if (tabHasil) tabHasil.classList.add("hidden");
+      if (execKpi) execKpi.classList.add("hidden");
+      if (btnExport) btnExport.classList.add("hidden");
+    }
+
+    const tabUsers = document.getElementById("tab-users");
+    const tabTemplate = document.getElementById("tab-template");
+
     if (this.canManageUsers()) {
-      document.getElementById("tab-users").classList.remove("hidden");
-      document.getElementById("tab-template").classList.remove("hidden");
+      if (tabUsers) tabUsers.classList.remove("hidden");
+      if (tabTemplate) tabTemplate.classList.remove("hidden");
 
       const secSelect = document.getElementById("new-section");
       const tplSecSelect = document.getElementById("tpl-section");
       if (!this.isCrossSectionUser()) {
-        secSelect.value = user.section;
-        secSelect.disabled = true;
-        tplSecSelect.value = user.section;
-      } else {
+        if (secSelect) {
+          secSelect.value = user.section;
+          secSelect.disabled = true;
+        }
+        if (tplSecSelect) {
+          tplSecSelect.value = user.section;
+        }
+      } else if (secSelect) {
         secSelect.disabled = false;
       }
     } else {
-      document.getElementById("tab-users").classList.add("hidden");
-      document.getElementById("tab-template").classList.add("hidden");
+      if (tabUsers) tabUsers.classList.add("hidden");
+      if (tabTemplate) tabTemplate.classList.add("hidden");
     }
   },
 
@@ -131,9 +158,11 @@ const AuthModule = {
     e.preventDefault();
     const btn = document.getElementById("btn-login");
     const msg = document.getElementById("login-msg");
-    btn.disabled = true;
-    btn.innerText = "Memeriksa...";
-    msg.innerText = "";
+    if (btn) {
+      btn.disabled = true;
+      btn.innerText = "Memeriksa...";
+    }
+    if (msg) msg.innerText = "";
 
     try {
       const data = await callApi({
@@ -142,25 +171,29 @@ const AuthModule = {
         password: document.getElementById("login-pass").value
       });
 
-      if (data.status === "success") {
+      if (data && data.status === "success") {
         this.saveSession(data.user);
         AppController.showApp();
-      } else {
-        msg.innerText = data.message;
+      } else if (msg) {
+        msg.innerText = data ? data.message : "Login gagal.";
       }
     } catch (err) {
-      msg.innerText = "Gagal terhubung ke server.";
+      if (msg) msg.innerText = "Gagal terhubung ke server.";
     } finally {
-      btn.disabled = false;
-      btn.innerText = "Masuk";
+      if (btn) {
+        btn.disabled = false;
+        btn.innerText = "Masuk";
+      }
     }
   },
 
   async handleAddUser(e) {
     e.preventDefault();
     const btn = document.getElementById("btn-add-user");
-    btn.disabled = true;
-    btn.innerText = "Menyimpan...";
+    if (btn) {
+      btn.disabled = true;
+      btn.innerText = "Menyimpan...";
+    }
 
     const payload = {
       action: "addUser",
@@ -176,7 +209,7 @@ const AuthModule = {
     try {
       const data = await callApi(payload);
       alert(data.message);
-      if (data.status === "success") {
+      if (data && data.status === "success") {
         document.getElementById("form-add-user").reset();
         if (!this.isCrossSectionUser()) {
           document.getElementById("new-section").value = this.currentUser.section;
@@ -186,14 +219,16 @@ const AuthModule = {
     } catch (err) {
       alert("Gagal menyimpan user baru.");
     } finally {
-      btn.disabled = false;
-      btn.innerText = "+ Simpan User Baru";
+      if (btn) {
+        btn.disabled = false;
+        btn.innerText = "+ Simpan User Baru";
+      }
     }
   },
 
   async loadUsers() {
     const tbody = document.getElementById("tbody-users");
-    tbody.innerHTML = `<tr><td colspan="5">Memuat daftar user...</td></tr>`;
+    if (tbody) tbody.innerHTML = `<tr><td colspan="5">Memuat daftar user...</td></tr>`;
 
     try {
       const data = await callApi({
@@ -202,7 +237,7 @@ const AuthModule = {
         requesterSection: this.currentUser.section
       });
 
-      if (data.status === "success") {
+      if (data && data.status === "success" && tbody) {
         tbody.innerHTML = data.users.map(u => `
           <tr>
             <td>${u.nama}</td>
@@ -218,7 +253,7 @@ const AuthModule = {
         `).join("");
       }
     } catch (err) {
-      tbody.innerHTML = `<tr><td colspan="5" class="danger-note">Gagal memuat user.</td></tr>`;
+      if (tbody) tbody.innerHTML = `<tr><td colspan="5" class="danger-note">Gagal memuat user.</td></tr>`;
     }
   },
 
@@ -232,25 +267,9 @@ const AuthModule = {
         targetUsername
       });
       alert(data.message);
-      if (data.status === "success") this.loadUsers();
+      if (data && data.status === "success") this.loadUsers();
     } catch (err) {
       alert("Gagal menghapus user.");
     }
-  },
-  
-  canSwitchSpvJrLevel() {
-    if (!this.currentUser) return false;
-    const role = String(this.currentUser.role).trim();
-    return role === "supervisor" || role === "junior_supervisor";
-  },
-
-  getEffectiveReportRole() {
-    if (!this.currentUser) return "rank_and_file";
-    const defaultRole = String(this.currentUser.role).trim();
-    const levelEl = document.getElementById("inp-level-laporan");
-    if (this.canSwitchSpvJrLevel() && levelEl && levelEl.value) {
-      return String(levelEl.value).trim();
-    }
-    return defaultRole;
-  },  
+  }
 };
