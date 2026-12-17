@@ -1,5 +1,5 @@
 const APP_CONFIG = {
-  API_URL: "PASTE_URL_WEB_APP_APPS_SCRIPT_DISINI",
+  API_URL: "https://script.google.com/macros/s/AKfycbzOPcKQlPLN41NZZWJo5fvdAn5rUsqZzsbdx24L88mC-U8GhBpA_XdinTuias46Q7jw/exec",
   SESSION_KEY: "deptSession",
   SHIFTS: [
     "Pagi (07:00 - 15:00)",
