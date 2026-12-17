@@ -10,6 +10,35 @@ const LaporanModule = {
       .join(":");
   },
 
+  formatTanggalLaporan(rawDate) {
+    if (!rawDate) return "-";
+
+    const str = String(rawDate).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(str)) {
+      return str;
+    }
+
+    const parsed = new Date(str);
+    if (!isNaN(parsed.getTime())) {
+      const parts = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Jakarta",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit"
+      }).formatToParts(parsed);
+
+      const year = parts.find(p => p.type === "year")?.value || "";
+      const month = parts.find(p => p.type === "month")?.value || "";
+      const day = parts.find(p => p.type === "day")?.value || "";
+
+      if (year && month && day) {
+        return `${year}-${month}-${day}`;
+      }
+    }
+
+    return str;
+  },
+
   initFormDefaults() {
     const shiftSelect = document.getElementById("inp-shift");
     const shifts = (typeof APP_CONFIG !== "undefined" && Array.isArray(APP_CONFIG.SHIFTS) && APP_CONFIG.SHIFTS.length > 0)
@@ -90,16 +119,16 @@ const LaporanModule = {
     const tbody = document.getElementById("tbody-checklist-form");
     const shiftLower = String(shiftValue || "").toLowerCase();
 
-    const allowedPhases = [];
-    if (shiftLower.startsWith("pagi")) {
-      allowedPhases.push("Awal Shift", "Saat Operasional");
-    } else if (shiftLower.startsWith("siang")) {
-      allowedPhases.push("Saat Operasional", "Akhir Shift");
-    } else {
-      allowedPhases.push("Awal Shift", "Saat Operasional", "Akhir Shift");
-    }
-
-    const visibleItems = this.templateItems.filter(it => allowedPhases.includes(it.tahap));
+    const visibleItems = this.templateItems.filter(it => {
+      const t = String(it.tahap || "").toLowerCase();
+      if (shiftLower.startsWith("pagi")) {
+        return t.includes("awal") || t.includes("operasional");
+      }
+      if (shiftLower.startsWith("siang")) {
+        return t.includes("operasional") || t.includes("akhir");
+      }
+      return true;
+    });
 
     if (visibleItems.length === 0) {
       tbody.innerHTML = `<tr><td colspan="6" class="text-muted">Belum ada template checklist untuk fase ini. Silakan tambahkan di tab Template Checklist.</td></tr>`;
@@ -326,12 +355,13 @@ const LaporanModule = {
       const isVerified = String(r.status).includes("Terverifikasi");
       const canValidate = AuthModule.canValidateReport(r);
       const roleLabel = AuthModule.getRoleLabel(r.pelaporRole);
+      const tanggalTampil = this.formatTanggalLaporan(r.tanggalShift);
 
       return `
         <tr>
           <td>
             <span class="pill-periode">${r.periode || "Harian"}</span><br>
-            <strong>${r.tanggalShift}</strong><br>
+            <strong>${tanggalTampil}</strong><br>
             <span class="text-muted small-text">${r.shift} · Jam ${r.jamInput || "-"}</span>
           </td>
           <td>
@@ -381,6 +411,7 @@ const LaporanModule = {
     rowsToExport.forEach(r => {
       const roleLabel = AuthModule.getRoleLabel(r.pelaporRole);
       const ringkasan = this.cleanRingkasanDisplay(r.ringkasan);
+      const tanggalExport = this.formatTanggalLaporan(r.tanggalShift);
       const items = Array.isArray(r.checklistItems) && r.checklistItems.length > 0
         ? r.checklistItems
         : [{ tahap: "-", point: "-", status: "-", keterangan: "-" }];
@@ -389,7 +420,7 @@ const LaporanModule = {
         csv += [
           esc(r.id),
           esc(r.periode || "Harian"),
-          esc(r.tanggalShift),
+          esc(tanggalExport),
           esc(r.jamInput || "-"),
           esc(r.shift),
           esc(r.section),
