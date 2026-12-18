@@ -137,6 +137,8 @@ const AuthModule = {
 
       const secSelect = document.getElementById("new-section");
       const tplSecSelect = document.getElementById("tpl-section");
+      const tplFilterSecSelect = document.getElementById("tpl-filter-section");
+
       if (!this.isCrossSectionUser()) {
         if (secSelect) {
           secSelect.value = user.section;
@@ -144,9 +146,16 @@ const AuthModule = {
         }
         if (tplSecSelect) {
           tplSecSelect.value = user.section;
+          tplSecSelect.disabled = true;
         }
-      } else if (secSelect) {
-        secSelect.disabled = false;
+        if (tplFilterSecSelect) {
+          tplFilterSecSelect.value = user.section;
+          tplFilterSecSelect.disabled = true;
+        }
+      } else {
+        if (secSelect) secSelect.disabled = false;
+        if (tplSecSelect) tplSecSelect.disabled = false;
+        if (tplFilterSecSelect) tplFilterSecSelect.disabled = false;
       }
     } else {
       if (tabUsers) tabUsers.classList.add("hidden");
