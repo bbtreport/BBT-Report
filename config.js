@@ -5,6 +5,7 @@ const APP_CONFIG = {
     "Pagi (07:00 - 15:00)",
     "Siang (11:00 - 19:00)",
     "Full Day (07:00 - 19:00)"
+    "Office Hour (08:00 - 17:00)"
   ],
   PERIODES: ["Harian", "Mingguan", "Bulanan"],
   SECTION_PERIODES: {
