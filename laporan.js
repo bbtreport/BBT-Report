@@ -100,7 +100,7 @@ const LaporanModule = {
     periodeSelect.innerHTML = list.map(p => `<option value="${p}">${p}</option>`).join("");
   },
 
-  populateLevelLaporan(user) {
+    populateLevelLaporan(user) {
     const levelSelect = document.getElementById("inp-level-laporan");
     if (!levelSelect) return;
 
@@ -109,19 +109,27 @@ const LaporanModule = {
       ? AuthModule.getRoleLabel(r)
       : r;
 
-    if (role === "supervisor" || role === "junior_supervisor") {
+    if (role === "junior_supervisor") {
       levelSelect.disabled = false;
       levelSelect.innerHTML = `
-        <option value="supervisor">Supervisor (Backup SPV)</option>
-        <option value="junior_supervisor">Junior Supervisor</option>
+        <option value="junior_supervisor">Level Junior Supervisor</option>
+        <option value="supervisor">Backup Supervisor</option>
       `;
-      levelSelect.value = role;
+      levelSelect.value = "junior_supervisor";
+    } else if (role === "supervisor") {
+      levelSelect.disabled = false;
+      levelSelect.innerHTML = `
+        <option value="supervisor">Supervisor</option>
+        <option value="junior_supervisor">Backup Junior Supervisor</option>
+      `;
+      levelSelect.value = "supervisor";
     } else {
       levelSelect.disabled = true;
       levelSelect.innerHTML = `<option value="${role}">${getLabel(role)}</option>`;
       levelSelect.value = role;
     }
   },
+
 
   syncTemplateSectionLock() {
     const tplSecEl = document.getElementById("tpl-section");
