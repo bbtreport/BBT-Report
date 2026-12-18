@@ -587,7 +587,7 @@ const LaporanModule = {
 
     const filtered = this.getFilteredReports();
 
-    const verifiedCount = filtered.filter(i => String(i.status).includes("Terverifikasi")).length;
+    const verifiedCount = filtered.filter(row => String(row.status || "").includes("Terverifikasi")).length;
     const kpiTotal = document.getElementById("kpi-total");
     const kpiVerified = document.getElementById("kpi-verified");
     const kpiPending = document.getElementById("kpi-pending");
@@ -601,9 +601,13 @@ const LaporanModule = {
     }
 
     tbody.innerHTML = filtered.map(r => {
-      const isVerified = String(r.status).includes("Terverifikasi");
-      const canValidate = AuthModule.canValidateReport(r);
-      const roleLabel = AuthModule.getRoleLabel(r.pelaporRole);
+      const isVerified = String(r.status || "").includes("Terverifikasi");
+      const canValidate = (typeof AuthModule !== "undefined" && AuthModule.canValidateReport)
+        ? AuthModule.canValidateReport(r)
+        : false;
+      const roleLabel = (typeof AuthModule !== "undefined" && AuthModule.getRoleLabel)
+        ? AuthModule.getRoleLabel(r.pelaporRole)
+        : (r.pelaporRole || "-");
       const tanggalTampil = this.formatTanggalLaporan(r.tanggalShift);
 
       return `
@@ -621,8 +625,8 @@ const LaporanModule = {
           </td>
           <td class="col-meta-actor">
             <div class="meta-inline">
-              <span class="section-tag">[${r.section}]</span>
-              <strong class="actor-name">${r.pelapor}</strong>
+              <span class="section-tag">[${r.section || "-"}]</span>
+              <strong class="actor-name">${r.pelapor || "-"}</strong>
             </div>
             <div class="sub-meta-inline">
               <span>Area: ${r.areaPosisi || "-"}</span>
@@ -635,7 +639,7 @@ const LaporanModule = {
             <div>${this.cleanRingkasanDisplay(r.ringkasan)}</div>
             <div class="danger-note small-text">Kendala: ${r.kendala || "-"}</div>
           </td>
-          <td class="${isVerified ? "badge-ok" : "badge-wait"}">${r.status}</td>
+          <td class="${isVerified ? "badge-ok" : "badge-wait"}">${r.status || "-"}</td>
           <td onclick="event.stopPropagation()">
             ${!isVerified && canValidate
               ? `<button type="button" class="btn-sm" onclick="LaporanModule.verifyReport('${r.id}')">Validasi</button>`
@@ -645,7 +649,7 @@ const LaporanModule = {
       `;
     }).join("");
   },
-
+  
   async verifyReport(idLaporan) {
     if (!confirm("Validasi laporan ini sebagai Terverifikasi?")) return;
     try {
