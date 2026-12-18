@@ -72,7 +72,12 @@ const LaporanModule = {
     const shiftSelect = document.getElementById("inp-shift");
     const shifts = (typeof APP_CONFIG !== "undefined" && Array.isArray(APP_CONFIG.SHIFTS) && APP_CONFIG.SHIFTS.length > 0)
       ? APP_CONFIG.SHIFTS
-      : ["Pagi (07:00 - 15:00)", "Siang (11:00 - 19:00)", "Full Day (07:00 - 19:00)"];
+      : [
+          "Pagi (07:00 - 15:00)",
+          "Siang (11:00 - 19:00)",
+          "Full Day (07:00 - 19:00)",
+          "Office Hour (08:00 - 17:00)"
+        ];
 
     if (shiftSelect) {
       shiftSelect.innerHTML = shifts.map(s => `<option value="${s}">${s}</option>`).join("");
@@ -107,8 +112,8 @@ const LaporanModule = {
     if (role === "supervisor" || role === "junior_supervisor") {
       levelSelect.disabled = false;
       levelSelect.innerHTML = `
-        <option value="supervisor">Level Supervisor (Backup SPV)</option>
-        <option value="junior_supervisor">Level Junior Supervisor</option>
+        <option value="supervisor">Supervisor (Backup SPV)</option>
+        <option value="junior_supervisor">Junior Supervisor</option>
       `;
       levelSelect.value = role;
     } else {
@@ -178,7 +183,12 @@ const LaporanModule = {
 
     const shiftEl = document.getElementById("inp-shift");
     if (shiftEl && (!shiftEl.options || shiftEl.options.length === 0)) {
-      const fallbackShifts = ["Pagi (07:00 - 15:00)", "Siang (11:00 - 19:00)", "Full Day (07:00 - 19:00)"];
+      const fallbackShifts = [
+        "Pagi (07:00 - 15:00)",
+        "Siang (11:00 - 19:00)",
+        "Full Day (07:00 - 19:00)",
+        "Office Hour (08:00 - 17:00)"
+      ];
       shiftEl.innerHTML = fallbackShifts.map(s => `<option value="${s}">${s}</option>`).join("");
     }
 
@@ -217,10 +227,10 @@ const LaporanModule = {
       if (res && res.status === "success" && Array.isArray(res.data)) {
         this.templateItems = res.data;
       } else {
-        this.templateItems = [];
+        this.templateItems = this.getFallbackTemplate();
       }
     } catch (err) {
-      this.templateItems = [];
+      this.templateItems = this.getFallbackTemplate();
     }
 
     const shiftEl = document.getElementById("inp-shift");
@@ -285,7 +295,7 @@ const LaporanModule = {
       `;
     }).join("");
   },
-  
+
   collectChecklistItems() {
     const rows = Array.from(document.querySelectorAll(".chk-table-row"));
     return rows.map(row => {
@@ -357,7 +367,7 @@ const LaporanModule = {
       this.showToast(result.message, result.status === "success" ? "success" : "error");
       if (result.status === "success") this.resetForm();
     } catch (err) {
-      alert("Terjadi kesalahan saat mengirim laporan.");
+      this.showToast("Terjadi kesalahan saat mengirim laporan.", "error");
     } finally {
       if (btn) {
         btn.disabled = false;
@@ -383,15 +393,6 @@ const LaporanModule = {
     const filterSecEl = document.getElementById("filter-section");
     const filterPeriode = filterPeriodeEl ? filterPeriodeEl.value : "ALL";
     const filterSec = filterSecEl ? filterSecEl.value : "ALL";
-    const isVerified = String(item.status || "").includes("Terverifikasi");
-    const hasNok = Array.isArray(item.checklistItems) && item.checklistItems.some(c => String(c.status || "").toUpperCase() === "NOK");
-
-      let statusMatch = true;
-      if (this.statusFilter === "PENDING") statusMatch = !isVerified;
-      else if (this.statusFilter === "VERIFIED") statusMatch = isVerified;
-      else if (this.statusFilter === "NOK") statusMatch = hasNok;
-
-      return allowed && periodeMatch && statusMatch;
 
     return this.allReports.filter(item => {
       const rowSection = String(item.section || "").trim();
@@ -418,7 +419,17 @@ const LaporanModule = {
       }
 
       const periodeMatch = (filterPeriode === "ALL" || rowPeriode.toLowerCase() === filterPeriode.toLowerCase());
-      return allowed && periodeMatch;
+
+      const isVerified = String(item.status || "").includes("Terverifikasi");
+      const hasNok = Array.isArray(item.checklistItems) &&
+        item.checklistItems.some(c => String(c.status || "").toUpperCase() === "NOK");
+
+      let statusMatch = true;
+      if (this.statusFilter === "PENDING") statusMatch = !isVerified;
+      else if (this.statusFilter === "VERIFIED") statusMatch = isVerified;
+      else if (this.statusFilter === "NOK") statusMatch = hasNok;
+
+      return allowed && periodeMatch && statusMatch;
     });
   },
 
@@ -427,21 +438,26 @@ const LaporanModule = {
     if (tbody) tbody.innerHTML = `<tr><td colspan="6">Memuat data laporan...</td></tr>`;
 
     try {
+      const user = AuthModule.currentUser;
       const result = await callApi({
         action: "getLaporan",
-        section: AuthModule.currentUser.section,
-        role: AuthModule.currentUser.role,
-        nama: AuthModule.currentUser.nama
+        section: user.section,
+        role: user.role,
+        nama: user.nama
       });
 
       if (result && result.status === "success") {
         this.allReports = result.data || [];
         this.renderTable();
       } else if (tbody) {
-        tbody.innerHTML = `<tr><td colspan="6" class="danger-note">${result ? result.message : "Gagal memuat data."}</td></tr>`;
+        const msg = (result && result.message) ? result.message : "Respons server tidak valid.";
+        tbody.innerHTML = `<tr><td colspan="6" class="danger-note">Gagal memuat data: ${msg}</td></tr>`;
       }
     } catch (err) {
-      if (tbody) tbody.innerHTML = `<tr><td colspan="6" class="danger-note">Gagal memuat data.</td></tr>`;
+      if (tbody) {
+        const msg = (err && err.message) ? err.message : "Koneksi/JSON error";
+        tbody.innerHTML = `<tr><td colspan="6" class="danger-note">Gagal memuat data: ${msg}</td></tr>`;
+      }
     }
   },
 
@@ -640,10 +656,14 @@ const LaporanModule = {
         section: AuthModule.currentUser.section,
         verifikator: AuthModule.currentUser.nama
       });
-      if (data && data.status === "success") this.loadReports();
-      else alert(data ? data.message : "Gagal memvalidasi laporan.");
+      if (data && data.status === "success") {
+        this.showToast(data.message || "Laporan tervalidasi.", "success");
+        this.loadReports();
+      } else {
+        this.showToast(data ? data.message : "Gagal memvalidasi laporan.", "error");
+      }
     } catch (err) {
-      alert("Gagal memvalidasi laporan.");
+      this.showToast("Gagal memvalidasi laporan.", "error");
     }
   },
 
@@ -775,13 +795,13 @@ const LaporanModule = {
         tahap: document.getElementById("tpl-tahap").value,
         point: document.getElementById("tpl-point").value
       });
-      this.showToast(result.message, result.status === "success" ? "success" : "error");
+      this.showToast(res.message, res.status === "success" ? "success" : "error");
       if (res.status === "success") {
         this.cancelEditTemplate();
         this.loadTemplateList();
       }
     } catch (err) {
-      alert("Gagal menyimpan template.");
+      this.showToast("Gagal menyimpan template.", "error");
     } finally {
       if (btn) {
         btn.disabled = false;
@@ -825,10 +845,10 @@ const LaporanModule = {
         requesterSection: AuthModule.currentUser.section,
         id
       });
-      alert(res.message);
+      this.showToast(res.message, res.status === "success" ? "success" : "error");
       if (res.status === "success") this.loadTemplateList();
     } catch (err) {
-      alert("Gagal menghapus template.");
+      this.showToast("Gagal menghapus template.", "error");
     }
   }
 };
