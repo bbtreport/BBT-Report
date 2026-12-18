@@ -2,6 +2,35 @@ const LaporanModule = {
   allReports: [],
   templateItems: [],
   allTemplates: [],
+  statusFilter: "ALL",
+
+  showToast(message, type = "info") {
+    let wrap = document.getElementById("toast-container");
+    if (!wrap) {
+      wrap = document.createElement("div");
+      wrap.id = "toast-container";
+      wrap.className = "toast-container";
+      document.body.appendChild(wrap);
+    }
+    const toast = document.createElement("div");
+    toast.className = `toast-item ${type}`;
+    toast.textContent = message;
+    wrap.appendChild(toast);
+
+    setTimeout(() => {
+      toast.style.opacity = "0";
+      toast.style.transition = "opacity 0.2s ease";
+      setTimeout(() => toast.remove(), 220);
+    }, 2800);
+  },
+
+  setStatusFilter(filterValue) {
+    this.statusFilter = filterValue || "ALL";
+    document.querySelectorAll("#quick-filter-bar .chip-btn").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.statusFilter === this.statusFilter);
+    });
+    this.renderTable();
+  },
 
   getCurrentTimeString() {
     const now = new Date();
@@ -322,7 +351,7 @@ const LaporanModule = {
 
     try {
       const result = await callApi(payload);
-      alert(result.message);
+      this.showToast(result.message, result.status === "success" ? "success" : "error");
       if (result.status === "success") this.resetForm();
     } catch (err) {
       alert("Terjadi kesalahan saat mengirim laporan.");
@@ -351,6 +380,15 @@ const LaporanModule = {
     const filterSecEl = document.getElementById("filter-section");
     const filterPeriode = filterPeriodeEl ? filterPeriodeEl.value : "ALL";
     const filterSec = filterSecEl ? filterSecEl.value : "ALL";
+    const isVerified = String(item.status || "").includes("Terverifikasi");
+    const hasNok = Array.isArray(item.checklistItems) && item.checklistItems.some(c => String(c.status || "").toUpperCase() === "NOK");
+
+      let statusMatch = true;
+      if (this.statusFilter === "PENDING") statusMatch = !isVerified;
+      else if (this.statusFilter === "VERIFIED") statusMatch = isVerified;
+      else if (this.statusFilter === "NOK") statusMatch = hasNok;
+
+      return allowed && periodeMatch && statusMatch;
 
     return this.allReports.filter(item => {
       const rowSection = String(item.section || "").trim();
@@ -734,7 +772,7 @@ const LaporanModule = {
         tahap: document.getElementById("tpl-tahap").value,
         point: document.getElementById("tpl-point").value
       });
-      alert(res.message);
+      this.showToast(result.message, result.status === "success" ? "success" : "error");
       if (res.status === "success") {
         this.cancelEditTemplate();
         this.loadTemplateList();
