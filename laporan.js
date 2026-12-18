@@ -79,7 +79,7 @@ const LaporanModule = {
       levelSelect.disabled = false;
       levelSelect.innerHTML = `
         <option value="supervisor">Level Supervisor (Backup SPV)</option>
-        <option value="junior_supervisor">Level Junior Supervisor (Backup Jr SPV)</option>
+        <option value="junior_supervisor">Level Junior Supervisor</option>
       `;
       levelSelect.value = role;
     } else {
