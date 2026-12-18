@@ -54,12 +54,12 @@
               <input type="text" id="inp-section" readonly>
             </div>
             <div class="form-group">
-              <label for="inp-pelapor">Pelapor &amp; Jabatan</label>
+              <label for="inp-pelapor">Pelapor &amp; Jabatan Asli</label>
               <input type="text" id="inp-pelapor" readonly>
             </div>
             <div class="form-group">
-              <label for="inp-area">Area / Posisi</label>
-              <input type="text" id="inp-area" placeholder="Contoh: Lounge VIP / Gate A">
+              <label for="inp-level-laporan">Level Laporan Dikerjakan</label>
+              <select id="inp-level-laporan"></select>
             </div>
           </div>
 
@@ -93,7 +93,7 @@
               <table class="checklist-table">
                 <thead>
                   <tr>
-                    <th style="width: 240px;">Tahap / Fase</th>
+                    <th style="width: 200px;">Tahap / Fase</th>
                     <th>Point Pengecekan</th>
                     <th class="text-center" style="width: 55px;">OK</th>
                     <th class="text-center" style="width: 55px;">NOK</th>
@@ -167,7 +167,7 @@
               <tr>
                 <th>Periode, Tanggal &amp; Jam</th>
                 <th>Section, Area &amp; Pelapor</th>
-                <th>Checklist (Ringkas &amp; Rapi)</th>
+                <th>Checklist</th>
                 <th>Ringkasan &amp; Kendala</th>
                 <th>Status</th>
                 <th>Aksi</th>
@@ -334,6 +334,20 @@
           </table>
         </div>
       </section>
+    </div>
+  </div>
+
+  <!-- MODAL DETAIL LAPORAN -->
+  <div id="modal-detail-laporan" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-detail-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h3 id="modal-detail-title" class="no-margin">Detail Laporan</h3>
+          <div id="modal-detail-sub" class="text-muted small-text"></div>
+        </div>
+        <button type="button" class="btn-outline btn-sm" id="btn-close-modal">Tutup</button>
+      </div>
+      <div id="modal-detail-body" class="modal-body"></div>
     </div>
   </div>
 
