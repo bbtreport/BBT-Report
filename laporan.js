@@ -248,17 +248,20 @@ const LaporanModule = {
       actualRole === "supervisor" ||
       actualRole === "junior_supervisor";
 
-    const shiftLower = String(shiftValue || "").toLowerCase();
+    const shiftLower = String(shiftValue || "").toLowerCase().trim();
 
     const visibleItems = isSpvOrJrSpv
       ? this.templateItems
       : this.templateItems.filter(it => {
-          const t = String(it.tahap || "").toLowerCase();
+          const t = String(it.tahap || "").toLowerCase().trim();
           if (shiftLower.startsWith("pagi")) {
             return t.includes("awal") || t.includes("operasional");
           }
           if (shiftLower.startsWith("siang")) {
-            return t.includes("operasional") || t.includes("akhir");
+            return t.includes("operasional") || t.includes("akhir") || t.includes("ahir");
+          }
+          if (shiftLower.startsWith("office hour") || shiftLower.startsWith("full day")) {
+            return true;
           }
           return true;
         });
@@ -282,7 +285,7 @@ const LaporanModule = {
       `;
     }).join("");
   },
-
+  
   collectChecklistItems() {
     const rows = Array.from(document.querySelectorAll(".chk-table-row"));
     return rows.map(row => {
