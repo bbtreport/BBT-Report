@@ -476,3 +476,109 @@ th {
     grid-template-columns: 1fr;
   }
 }
+
+/* Kedalaman permukaan & navbar sticky */
+.navbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  backdrop-filter: blur(10px);
+  background: rgba(22, 27, 34, 0.9);
+}
+
+.card {
+  background: linear-gradient(180deg, rgba(28, 35, 45, 0.94) 0%, var(--bg-card) 100%);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+  border-radius: 12px;
+}
+
+.kpi-card {
+  transition: transform 0.18s ease, border-color 0.18s ease;
+}
+
+.kpi-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(212, 175, 55, 0.55);
+}
+
+/* Transisi masuk halus saat pindah panel / buka modal */
+.card:not(.hidden),
+.modal-card {
+  animation: panelFadeIn 0.2s ease-out;
+}
+
+@keyframes panelFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Header tabel tetap menempel saat scroll horizontal/vertikal */
+thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+/* Chip filter status */
+.quick-filter-bar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.chip-btn {
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  background: var(--bg-dark);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: 0.18s ease;
+}
+
+.chip-btn:hover {
+  border-color: var(--gold);
+  color: var(--gold);
+  background: rgba(212, 175, 55, 0.08);
+}
+
+.chip-btn.active {
+  background: var(--gold);
+  color: #0d1117;
+  border-color: var(--gold);
+}
+
+/* Toast notifikasi halus */
+.toast-container {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 1200;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.toast-item {
+  background: #1c232e;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--gold);
+  color: var(--text-main);
+  padding: 12px 14px;
+  border-radius: 8px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
+  font-size: 0.88rem;
+  animation: panelFadeIn 0.18s ease-out;
+}
+
+.toast-item.success { border-left-color: var(--success); }
+.toast-item.error   { border-left-color: var(--danger); }
