@@ -78,14 +78,40 @@ const LaporanModule = {
     if (role === "supervisor" || role === "junior_supervisor") {
       levelSelect.disabled = false;
       levelSelect.innerHTML = `
-        <option value="supervisor">Supervisor (Level SPV)</option>
-        <option value="junior_supervisor">Junior Supervisor (Level Jr SPV)</option>
+        <option value="supervisor">Level Supervisor (Backup SPV)</option>
+        <option value="junior_supervisor">Level Junior Supervisor (Backup Jr SPV)</option>
       `;
       levelSelect.value = role;
     } else {
       levelSelect.disabled = true;
       levelSelect.innerHTML = `<option value="${role}">${getLabel(role)}</option>`;
       levelSelect.value = role;
+    }
+  },
+
+  syncTemplateSectionLock() {
+    const tplSecEl = document.getElementById("tpl-section");
+    const tplFilterSecEl = document.getElementById("tpl-filter-section");
+
+    const isCross = (typeof AuthModule !== "undefined" && AuthModule.isCrossSectionUser)
+      ? AuthModule.isCrossSectionUser()
+      : false;
+    const activeSection = (typeof AuthModule !== "undefined" && AuthModule.getActiveSection)
+      ? AuthModule.getActiveSection()
+      : "VIP";
+
+    if (!isCross) {
+      if (tplSecEl) {
+        tplSecEl.value = activeSection;
+        tplSecEl.disabled = true;
+      }
+      if (tplFilterSecEl) {
+        tplFilterSecEl.value = activeSection;
+        tplFilterSecEl.disabled = true;
+      }
+    } else {
+      if (tplSecEl) tplSecEl.disabled = false;
+      if (tplFilterSecEl) tplFilterSecEl.disabled = false;
     }
   },
 
@@ -129,6 +155,7 @@ const LaporanModule = {
 
     this.populatePeriodes(activeSection);
     this.populateLevelLaporan(user);
+    this.syncTemplateSectionLock();
 
     const periodeEl = document.getElementById("inp-periode");
     const selectedPeriode = (periodeEl && periodeEl.value) ? periodeEl.value : "Harian";
@@ -158,44 +185,54 @@ const LaporanModule = {
         periode,
         jabatan: role
       });
-      if (res && res.status === "success" && Array.isArray(res.data) && res.data.length > 0) {
+      if (res && res.status === "success" && Array.isArray(res.data)) {
         this.templateItems = res.data;
       } else {
-        this.templateItems = this.getFallbackTemplate(section);
+        this.templateItems = [];
       }
     } catch (err) {
-      this.templateItems = this.getFallbackTemplate(section);
+      this.templateItems = [];
     }
 
     const shiftEl = document.getElementById("inp-shift");
     this.renderChecklistByShift(shiftEl ? shiftEl.value : "Pagi");
   },
 
-  getFallbackTemplate(section) {
-    const cfg = (typeof APP_CONFIG !== "undefined" && APP_CONFIG.SECTION_CHECKLISTS && APP_CONFIG.SECTION_CHECKLISTS[section]) || {};
-    const list = [];
-    (cfg.awal || []).forEach((pt, idx) => list.push({ id: `fb-a-${idx}`, tahap: "Awal Shift", point: pt }));
-    (cfg.operasional || []).forEach((pt, idx) => list.push({ id: `fb-o-${idx}`, tahap: "Saat Operasional", point: pt }));
-    (cfg.akhir || []).forEach((pt, idx) => list.push({ id: `fb-k-${idx}`, tahap: "Akhir Shift", point: pt }));
-    return list;
+  getFallbackTemplate() {
+    return [];
   },
 
   renderChecklistByShift(shiftValue) {
     const tbody = document.getElementById("tbody-checklist-form");
     if (!tbody) return;
 
+    const effectiveRole = (typeof AuthModule !== "undefined" && AuthModule.getEffectiveReportRole)
+      ? String(AuthModule.getEffectiveReportRole()).trim()
+      : "";
+    const actualRole = (typeof AuthModule !== "undefined" && AuthModule.currentUser && AuthModule.currentUser.role)
+      ? String(AuthModule.currentUser.role).trim()
+      : "";
+
+    const isSpvOrJrSpv =
+      effectiveRole === "supervisor" ||
+      effectiveRole === "junior_supervisor" ||
+      actualRole === "supervisor" ||
+      actualRole === "junior_supervisor";
+
     const shiftLower = String(shiftValue || "").toLowerCase();
 
-    const visibleItems = this.templateItems.filter(it => {
-      const t = String(it.tahap || "").toLowerCase();
-      if (shiftLower.startsWith("pagi")) {
-        return t.includes("awal") || t.includes("operasional");
-      }
-      if (shiftLower.startsWith("siang")) {
-        return t.includes("operasional") || t.includes("akhir");
-      }
-      return true;
-    });
+    const visibleItems = isSpvOrJrSpv
+      ? this.templateItems
+      : this.templateItems.filter(it => {
+          const t = String(it.tahap || "").toLowerCase();
+          if (shiftLower.startsWith("pagi")) {
+            return t.includes("awal") || t.includes("operasional");
+          }
+          if (shiftLower.startsWith("siang")) {
+            return t.includes("operasional") || t.includes("akhir");
+          }
+          return true;
+        });
 
     if (visibleItems.length === 0) {
       tbody.innerHTML = `<tr><td colspan="6" class="text-muted">Belum ada template checklist untuk fase ini. Silakan tambahkan di tab Template Checklist.</td></tr>`;
@@ -367,18 +404,124 @@ const LaporanModule = {
     }
   },
 
-  renderChecklistSummaryHtml(items, fallbackText) {
+  renderChecklistSummaryHtml(items, fallbackText, reportId) {
     if (!Array.isArray(items) || items.length === 0) {
-      return `<div class="detail-cell">${fallbackText || "-"}</div>`;
+      const safeFallback = fallbackText || "-";
+      return `
+        <div class="checklist-summary-box">
+          <span class="detail-cell">${safeFallback}</span>
+          <button type="button" class="btn-outline btn-sm" onclick="event.stopPropagation(); LaporanModule.openReportDetail('${reportId}')">Detail</button>
+        </div>
+      `;
     }
 
-    const rowsHtml = items.map(it => {
-      const badgeCls = it.status === "OK" ? "badge-ok" : (it.status === "NOK" ? "danger-note" : "text-muted");
-      const ket = it.keterangan ? ` — ${it.keterangan}` : "";
-      return `<li><span class="pill-periode">${it.tahap}</span> ${it.point}: <strong class="${badgeCls}">${it.status}</strong>${ket}</li>`;
-    }).join("");
+    let okCount = 0;
+    let nokCount = 0;
+    let naCount = 0;
 
-    return `<ul class="compact-checklist-list">${rowsHtml}</ul>`;
+    items.forEach(it => {
+      const st = String(it.status || "").toUpperCase();
+      if (st === "OK") okCount++;
+      else if (st === "NOK") nokCount++;
+      else if (st === "N/A") naCount++;
+    });
+
+    return `
+      <div class="checklist-summary-box">
+        <span class="summary-counts">
+          ${items.length} poin ·
+          <strong class="badge-ok">OK: ${okCount}</strong> ·
+          <strong class="danger-note">NOK: ${nokCount}</strong> ·
+          <span>N/A: ${naCount}</span>
+        </span>
+        <button type="button" class="btn-outline btn-sm" onclick="event.stopPropagation(); LaporanModule.openReportDetail('${reportId}')">Lihat Detail</button>
+      </div>
+    `;
+  },
+
+  openReportDetail(reportId) {
+    const r = this.allReports.find(item => String(item.id) === String(reportId));
+    const modal = document.getElementById("modal-detail-laporan");
+    const titleEl = document.getElementById("modal-detail-title");
+    const subEl = document.getElementById("modal-detail-sub");
+    const bodyEl = document.getElementById("modal-detail-body");
+
+    if (!r || !modal || !bodyEl) return;
+
+    const roleLabel = (typeof AuthModule !== "undefined" && AuthModule.getRoleLabel)
+      ? AuthModule.getRoleLabel(r.pelaporRole)
+      : (r.pelaporRole || "-");
+    const tanggalTampil = this.formatTanggalLaporan(r.tanggalShift);
+    const ringkasanBersih = this.cleanRingkasanDisplay(r.ringkasan);
+
+    if (titleEl) titleEl.innerText = `Laporan [${r.section}] — ${r.pelapor}`;
+    if (subEl) subEl.innerText = `${r.periode || "Harian"} · ${tanggalTampil} · ${r.shift || "-"} · Jam ${r.jamInput || "-"}`;
+
+    let checklistHtml = `<p class="text-muted small-text">${r.detailKhusus || "Tidak ada rincian checklist."}</p>`;
+    if (Array.isArray(r.checklistItems) && r.checklistItems.length > 0) {
+      checklistHtml = `
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>Tahap</th>
+                <th>Point Pengecekan</th>
+                <th class="text-center">Status</th>
+                <th>Keterangan</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${r.checklistItems.map(it => {
+                const st = String(it.status || "-");
+                const cls = st === "OK" ? "badge-ok" : (st === "NOK" ? "danger-note" : "text-muted");
+                return `
+                  <tr>
+                    <td><span class="pill-periode">${it.tahap || "-"}</span></td>
+                    <td>${it.point || "-"}</td>
+                    <td class="text-center"><strong class="${cls}">${st}</strong></td>
+                    <td>${it.keterangan || "-"}</td>
+                  </tr>
+                `;
+              }).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    bodyEl.innerHTML = `
+      <div class="modal-meta-grid">
+        <div><strong>Pelapor:</strong> ${r.pelapor || "-"}</div>
+        <div><strong>Level Laporan:</strong> ${roleLabel}</div>
+        <div><strong>Section:</strong> ${r.section || "-"}</div>
+        <div><strong>Area / Posisi:</strong> ${r.areaPosisi || "-"}</div>
+        <div><strong>Periode &amp; Shift:</strong> ${r.periode || "Harian"} / ${r.shift || "-"}</div>
+        <div><strong>Tanggal &amp; Jam:</strong> ${tanggalTampil} (${r.jamInput || "-"})</div>
+        <div style="grid-column: 1 / -1;"><strong>Status Validasi:</strong> ${r.status || "-"}</div>
+      </div>
+
+      <div class="modal-section-block">
+        <div class="modal-section-title">Rincian Checklist</div>
+        ${checklistHtml}
+      </div>
+
+      <div class="modal-section-block">
+        <div class="modal-section-title">Ringkasan Kegiatan Operasional</div>
+        <div>${ringkasanBersih || "-"}</div>
+      </div>
+
+      <div class="modal-section-block">
+        <div class="modal-section-title">Kendala / Catatan Khusus</div>
+        <div class="${r.kendala && r.kendala !== "-" ? "danger-note" : ""}">${r.kendala || "-"}</div>
+      </div>
+    `;
+
+    modal.classList.remove("hidden");
+  },
+
+  closeReportDetail() {
+    const modal = document.getElementById("modal-detail-laporan");
+    if (modal) modal.classList.add("hidden");
   },
 
   renderTable() {
@@ -407,7 +550,7 @@ const LaporanModule = {
       const tanggalTampil = this.formatTanggalLaporan(r.tanggalShift);
 
       return `
-        <tr>
+        <tr class="clickable-row" onclick="LaporanModule.openReportDetail('${r.id}')">
           <td class="col-meta-time">
             <div class="meta-inline">
               <span class="pill-periode">${r.periode || "Harian"}</span>
@@ -430,13 +573,13 @@ const LaporanModule = {
               <span>${roleLabel}</span>
             </div>
           </td>
-          <td>${this.renderChecklistSummaryHtml(r.checklistItems, r.detailKhusus)}</td>
+          <td>${this.renderChecklistSummaryHtml(r.checklistItems, r.detailKhusus, r.id)}</td>
           <td>
             <div>${this.cleanRingkasanDisplay(r.ringkasan)}</div>
             <div class="danger-note small-text">Kendala: ${r.kendala || "-"}</div>
           </td>
           <td class="${isVerified ? "badge-ok" : "badge-wait"}">${r.status}</td>
-          <td>
+          <td onclick="event.stopPropagation()">
             ${!isVerified && canValidate
               ? `<button type="button" class="btn-sm" onclick="LaporanModule.verifyReport('${r.id}')">Validasi</button>`
               : (isVerified ? "✓ Tervalidasi" : '<span class="text-muted small-text">-</span>')}
@@ -509,11 +652,23 @@ const LaporanModule = {
   },
 
   async loadTemplateList() {
+    this.syncTemplateSectionLock();
+
     const tbody = document.getElementById("tbody-template");
     const filterSecEl = document.getElementById("tpl-filter-section");
     const filterJabEl = document.getElementById("tpl-filter-jabatan");
-    const filterSec = filterSecEl ? filterSecEl.value : "VIP";
+    const isCross = (typeof AuthModule !== "undefined" && AuthModule.isCrossSectionUser)
+      ? AuthModule.isCrossSectionUser()
+      : false;
+    const activeSection = (typeof AuthModule !== "undefined" && AuthModule.getActiveSection)
+      ? AuthModule.getActiveSection()
+      : "VIP";
+
+    const filterSec = !isCross
+      ? activeSection
+      : (filterSecEl ? filterSecEl.value : activeSection);
     const filterJab = filterJabEl ? filterJabEl.value : "ALL";
+
     if (tbody) tbody.innerHTML = `<tr><td colspan="6">Memuat daftar template...</td></tr>`;
 
     try {
@@ -558,13 +713,22 @@ const LaporanModule = {
       btn.innerText = "Menyimpan...";
     }
 
+    const isCross = (typeof AuthModule !== "undefined" && AuthModule.isCrossSectionUser)
+      ? AuthModule.isCrossSectionUser()
+      : false;
+    const activeSection = (typeof AuthModule !== "undefined" && AuthModule.getActiveSection)
+      ? AuthModule.getActiveSection()
+      : "VIP";
+    const tplSecEl = document.getElementById("tpl-section");
+    const targetSection = !isCross ? activeSection : (tplSecEl ? tplSecEl.value : activeSection);
+
     try {
       const res = await callApi({
         action: "saveChecklistTemplate",
         requesterRole: AuthModule.currentUser.role,
         requesterSection: AuthModule.currentUser.section,
         id: document.getElementById("tpl-id").value,
-        section: document.getElementById("tpl-section").value,
+        section: targetSection,
         jabatan: document.getElementById("tpl-jabatan").value,
         periode: document.getElementById("tpl-periode").value,
         tahap: document.getElementById("tpl-tahap").value,
@@ -596,6 +760,7 @@ const LaporanModule = {
     document.getElementById("tpl-point").value = item.point;
     document.getElementById("btn-save-tpl").innerText = "Simpan Perubahan";
     document.getElementById("btn-cancel-tpl").classList.remove("hidden");
+    this.syncTemplateSectionLock();
   },
 
   cancelEditTemplate() {
@@ -607,6 +772,7 @@ const LaporanModule = {
     if (btnSave) btnSave.innerText = "+ Simpan Point Template";
     const btnCancel = document.getElementById("btn-cancel-tpl");
     if (btnCancel) btnCancel.classList.add("hidden");
+    this.syncTemplateSectionLock();
   },
 
   async deleteTemplate(id) {
