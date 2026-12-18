@@ -44,6 +44,13 @@ const AppController = {
     this.bindSafe("btn-refresh-laporan", "click", () => LaporanModule.loadReports());
     this.bindSafe("btn-export", "click", () => LaporanModule.exportCSV());
 
+    this.bindSafe("btn-close-modal", "click", () => LaporanModule.closeReportDetail());
+    this.bindSafe("modal-detail-laporan", "click", (e) => {
+      if (e.target && e.target.id === "modal-detail-laporan") {
+        LaporanModule.closeReportDetail();
+      }
+    });
+
     this.bindSafe("form-template", "submit", (e) => LaporanModule.saveTemplate(e));
     this.bindSafe("btn-cancel-tpl", "click", () => LaporanModule.cancelEditTemplate());
     this.bindSafe("tpl-filter-section", "change", () => LaporanModule.loadTemplateList());
@@ -96,7 +103,10 @@ const AppController = {
     this.toggleEl("panel-users", "hidden", tab !== "users");
 
     if (tab === "hasil") LaporanModule.loadReports();
-    if (tab === "template") LaporanModule.loadTemplateList();
+    if (tab === "template") {
+      LaporanModule.syncTemplateSectionLock();
+      LaporanModule.loadTemplateList();
+    }
     if (tab === "users") AuthModule.loadUsers();
   },
 
