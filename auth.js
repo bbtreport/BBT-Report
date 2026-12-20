@@ -73,31 +73,35 @@ const AuthModule = {
     return String(this.currentUser.section).trim() === "ALL" ? "Admin" : String(this.currentUser.section).trim();
   },
 
-  canValidateReport(reportItem) {
-    if (!this.currentUser || !reportItem) return false;
+  canValidateReport(report) {
+    if (!this.currentUser || !report) return false;
 
-    const myRole = String(this.currentUser.role).trim();
-    const mySection = String(this.currentUser.section).trim();
-    const targetRole = String(reportItem.pelaporRole || "").trim();
-    const targetSection = String(reportItem.section || "").trim();
+    const myRole = String(this.currentUser.role || "").trim();
+    const mySection = String(this.currentUser.section || "").trim();
+    const targetRole = String(report.pelaporRole || "rank_and_file").trim();
+    const targetSection = String(report.section || "").trim();
+
+    const sameSection = (mySection === "ALL" || mySection === "Admin" || mySection === targetSection);
 
     if (myRole === "manager") {
-      return targetRole === "executive";
+      return targetRole === "executive" || targetRole === "supervisor" || targetRole === "junior_supervisor";
     }
 
     if (myRole === "executive") {
-      const sectionMatch = (mySection === "ALL" || mySection === "Admin" || mySection === targetSection);
-      return sectionMatch && targetRole === "supervisor";
+      return sameSection && (targetRole === "supervisor" || targetRole === "junior_supervisor" || targetRole === "rank_and_file");
     }
 
     if (myRole === "supervisor") {
-      const sectionMatch = (mySection === "ALL" || mySection === "Admin" || mySection === targetSection);
-      return sectionMatch && (targetRole === "rank_and_file" || targetRole === "junior_supervisor");
+      return sameSection && (targetRole === "junior_supervisor" || targetRole === "rank_and_file");
+    }
+
+    if (myRole === "junior_supervisor") {
+      return sameSection && targetRole === "rank_and_file";
     }
 
     return false;
   },
-
+  
   applyPermissionsToUI() {
     const user = this.currentUser;
     const userInfoEl = document.getElementById("user-info");
