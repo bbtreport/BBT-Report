@@ -648,6 +648,57 @@ tr.urgent-row:hover {
   white-space: pre-wrap;
 }
 
+/* Scope khusus aplikasi agar tidak menimpa #view-login */
+#view-app .topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+#view-app .topbar-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  min-width: 0;
+}
+
+#view-app .user-detail-strip {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+#view-app .tab-nav {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+#view-app .tab-nav .tab-btn {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+#view-app .card {
+  width: 100%;
+  max-width: none;
+  box-sizing: border-box;
+}
+
+/* Isolasi penuh untuk kartu login */
+#view-login .login-card {
+  width: 100%;
+  max-width: 420px;
+  box-sizing: border-box;
+}
+
+
 .hidden {
   display: none !important;
 }
