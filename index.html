@@ -4,285 +4,136 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Portal Laporan Departemen</title>
-  <link rel="stylesheet" href="style.css?v=20261221">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <!-- LAYAR LOGIN -->
-  <section id="login-screen" class="login-wrapper">
-    <div class="login-card">
-      <h1>Portal Laporan Departemen</h1>
-      <p class="subtitle">Masuk untuk mengisi checklist, memantau laporan, dan melakukan validasi.</p>
-      <form id="form-login">
-        <div class="form-group">
-          <label for="login-username">Username</label>
-          <input type="text" id="login-username" autocomplete="username" required>
-        </div>
-        <div class="form-group">
-          <label for="login-password">Password</label>
-          <input type="password" id="login-password" autocomplete="current-password" required>
-        </div>
-        <button type="submit" id="btn-login" class="btn-primary">Masuk</button>
-        <div id="login-error" class="danger-note small-text hidden"></div>
-      </form>
-    </div>
-  </section>
 
-  <!-- WADAH UTAMA APLIKASI (TERSEMBUNYI SEBELUM LOGIN) -->
-  <div id="app-shell" class="app-shell hidden">
-    <header class="topbar">
-      <div class="topbar-left">
-        <h1 class="brand-title">Portal Laporan Departemen</h1>
-        <span id="user-badge" class="user-badge">-</span>
+  <!-- VIEW 1: LOGIN -->
+  <div id="view-login" class="login-box">
+    <h2>Login</h2>
+    <p class="text-muted small-text">Masuk sesuai akun section dan jabatan.</p>
+    <form id="form-login">
+      <div class="form-group">
+        <label for="login-user">Username</label>
+        <input type="text" id="login-user" required placeholder="Contoh: paijo">
       </div>
-      <div class="topbar-right">
-        <button type="button" id="btn-logout" class="btn-outline btn-sm">Keluar</button>
+      <div class="form-group">
+        <label for="login-pass">Password</label>
+        <input type="password" id="login-pass" required placeholder="••••••••">
       </div>
-    </header>
+      <button type="submit" id="btn-login" class="btn-full">Masuk</button>
+      <p id="login-msg" class="error-text"></p>
+    </form>
+  </div>
 
-    <nav class="tab-nav" aria-label="Navigasi Portal">
-      <button type="button" class="tab-btn active" data-tab="input">Input Laporan</button>
-      <button type="button" class="tab-btn" data-tab="hasil">Hasil Laporan</button>
-      <button type="button" class="tab-btn" data-tab="template">Template Checklist</button>
-      <button type="button" class="tab-btn" data-tab="users">Manajemen User</button>
+  <!-- VIEW 2: APLIKASI UTAMA -->
+  <div id="view-app" class="hidden">
+    <nav class="navbar">
+      <div>
+        <strong class="brand-title">PORTAL LAPORAN DEPARTEMEN</strong>
+        <div class="user-badge" id="user-info"></div>
+      </div>
+      <button type="button" class="btn-outline btn-sm" id="btn-logout">Keluar</button>
     </nav>
 
-    <main class="main-content">
-      <!-- TAB 1: INPUT LAPORAN -->
-      <section id="view-input" class="tab-view active">
-        <div class="card">
-          <div class="card-header">
-            <h2 id="form-title">Form Laporan &amp; Checklist</h2>
-            <button type="button" id="btn-reset-form" class="btn-outline btn-sm">Reset Form</button>
+    <div class="container">
+      <div class="nav-tabs">
+        <button type="button" class="tab-btn active" id="tab-input" data-tab="input">Input Laporan</button>
+        <button type="button" class="tab-btn hidden" id="tab-hasil" data-tab="hasil">Hasil Laporan</button>
+        <button type="button" class="tab-btn hidden" id="tab-template" data-tab="template">Template Checklist</button>
+        <button type="button" class="tab-btn hidden" id="tab-users" data-tab="users">Kelola User</button>
+      </div>
+
+      <!-- PANEL INPUT LAPORAN -->
+      <section id="panel-input" class="card">
+        <h3 id="form-title">Form Laporan</h3>
+        <form id="form-laporan">
+          <div class="grid-3">
+            <div class="form-group">
+              <label for="inp-section">Section (Otomatis)</label>
+              <input type="text" id="inp-section" readonly>
+            </div>
+            <div class="form-group">
+              <label for="inp-pelapor">Pelapor &amp; Jabatan Asli</label>
+              <input type="text" id="inp-pelapor" readonly>
+            </div>
+            <div class="form-group">
+              <label for="inp-level-laporan">Level Laporan Dikerjakan</label>
+              <select id="inp-level-laporan"></select>
+            </div>
           </div>
 
-          <form id="form-laporan">
-            <div class="grid-3">
-              <div class="form-group">
-                <label for="inp-section">Section</label>
-                <input type="text" id="inp-section" readonly>
-              </div>
-              <div class="form-group">
-                <label for="inp-pelapor">Pelapor</label>
-                <input type="text" id="inp-pelapor" readonly>
-              </div>
-              <div class="form-group">
-                <label for="inp-level-laporan">Level Laporan</label>
-                <select id="inp-level-laporan"></select>
-              </div>
+          <div class="grid-4">
+            <div class="form-group">
+              <label for="inp-periode">Periode Laporan</label>
+              <select id="inp-periode" required>
+                <option value="Harian">Harian</option>
+                <option value="Mingguan">Mingguan</option>
+                <option value="Bulanan">Bulanan</option>
+              </select>
             </div>
-
-            <div class="grid-4">
-              <div class="form-group">
-                <label for="inp-periode">Periode</label>
-                <select id="inp-periode"></select>
-              </div>
-              <div class="form-group">
-                <label for="inp-shift">Shift</label>
-                <select id="inp-shift"></select>
-              </div>
-              <div class="form-group">
-                <label for="inp-tanggal">Tanggal Laporan</label>
-                <input type="date" id="inp-tanggal" readonly>
-              </div>
-              <div class="form-group">
-                <label for="inp-jam">Jam Input</label>
-                <input type="time" id="inp-jam" step="1" readonly>
-              </div>
+            <div class="form-group">
+              <label for="inp-tanggal">Tanggal Laporan</label>
+              <input type="date" id="inp-tanggal" required>
             </div>
-
-            <div class="grid-3">
-              <div class="form-group">
-                <label for="inp-area">Area / Posisi</label>
-                <input type="text" id="inp-area" placeholder="Contoh: Gate A, Counter 1">
-              </div>
-
-              <div id="wrap-jobdesk" class="form-group hidden">
-                <label for="inp-jobdesk">Jobdesk / Posisi</label>
-                <select id="inp-jobdesk"></select>
-              </div>
-
-              <div id="wrap-tahap-filter" class="form-group hidden">
-                <label for="inp-tahap-filter">Tahap Checklist</label>
-                <select id="inp-tahap-filter">
-                  <option value="ALL">Semua Tahap</option>
-                  <option value="Awal Shift">Awal Shift</option>
-                  <option value="Saat Operasional">Saat Operasional</option>
-                  <option value="Ahir Shift">Ahir Shift</option>
-                </select>
-              </div>
+            <div class="form-group">
+              <label for="inp-jam">Jam Input</label>
+              <input type="time" step="1" id="inp-jam" required>
             </div>
+            <div class="form-group">
+              <label for="inp-shift">Shift Kerja</label>
+              <select id="inp-shift" required></select>
+            </div>
+          </div>
 
+          <!-- CHECKLIST TABEL RAPI (OTOMATIS DARI TEMPLATE MASTER) -->
+          <div class="dynamic-section">
+            <p class="dynamic-title">Checklist Pengecekan:</p>
             <div class="table-responsive">
-              <table>
+              <table class="checklist-table">
                 <thead>
                   <tr>
-                    <th>Tahap</th>
+                    <th style="width: 200px;">Tahap / Fase</th>
                     <th>Point Pengecekan</th>
-                    <th class="text-center">OK</th>
-                    <th class="text-center">NOK</th>
-                    <th class="text-center">N/A</th>
-                    <th>Keterangan</th>
+                    <th class="text-center" style="width: 55px;">OK</th>
+                    <th class="text-center" style="width: 55px;">NOK</th>
+                    <th class="text-center" style="width: 55px;">N/A</th>
+                    <th style="width: 240px;">Keterangan</th>
                   </tr>
                 </thead>
                 <tbody id="tbody-checklist-form">
-                  <tr><td colspan="6">Memuat checklist...</td></tr>
+                  <tr><td colspan="6">Memuat template checklist...</td></tr>
                 </tbody>
               </table>
             </div>
+          </div>
 
-            <div class="form-group">
-              <label for="inp-ringkasan">Ringkasan Kegiatan Operasional</label>
-              <textarea id="inp-ringkasan" rows="3" required placeholder="Tuliskan ringkasan operasional..."></textarea>
-            </div>
+          <div class="form-group">
+            <label for="inp-ringkasan">Ringkasan Kegiatan Operasional</label>
+            <textarea id="inp-ringkasan" rows="3" required placeholder="Tuliskan aktivitas utama laporan..."></textarea>
+          </div>
 
-            <div class="form-group">
-              <label for="inp-kendala">Kendala / Catatan Khusus</label>
-              <textarea id="inp-kendala" rows="2" placeholder="Kosongkan atau isi '-' jika tidak ada kendala"></textarea>
-            </div>
+          <div class="form-group">
+            <label for="inp-kendala">Kendala / Catatan Khusus (Opsional)</label>
+            <textarea id="inp-kendala" rows="2" placeholder="Kosongkan jika berjalan lancar"></textarea>
+          </div>
 
-            <div class="form-actions">
-              <button type="submit" id="btn-submit" class="btn-primary">Kirim Laporan</button>
-            </div>
-          </form>
-        </div>
+          <button type="submit" id="btn-submit">Kirim Laporan</button>
+        </form>
       </section>
 
-      <!-- TAB 2: HASIL LAPORAN -->
-      <section id="view-hasil" class="tab-view hidden">
-        <div class="kpi-grid">
-          <div class="kpi-card">
-            <span class="kpi-label">Total Laporan</span>
-            <strong id="kpi-total" class="kpi-value">0</strong>
-          </div>
-          <div class="kpi-card">
-            <span class="kpi-label">Terverifikasi</span>
-            <strong id="kpi-verified" class="kpi-value badge-ok">0</strong>
-          </div>
-          <div class="kpi-card">
-            <span class="kpi-label">Menunggu Validasi</span>
-            <strong id="kpi-pending" class="kpi-value badge-wait">0</strong>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <h2>Hasil Laporan</h2>
-            <div class="toolbar-actions">
-              <button type="button" id="btn-refresh-laporan" class="btn-outline btn-sm">Refresh Data</button>
-              <button type="button" id="btn-export-csv" class="btn-outline btn-sm">Export CSV</button>
-            </div>
-          </div>
-
-          <div class="filter-row">
-            <select id="filter-section">
-              <option value="ALL">Semua Section</option>
-              <option value="VIP">VIP</option>
-              <option value="Ticketing">Ticketing</option>
-              <option value="Operasional">Operasional</option>
-              <option value="Domestik">Domestik</option>
-              <option value="Admin">Admin</option>
-            </select>
-            <select id="filter-periode">
+      <!-- PANEL HASIL LAPORAN -->
+      <section id="panel-hasil" class="card hidden">
+        <div class="panel-header">
+          <h3 class="no-margin">Rekap Laporan Masuk</h3>
+          <div class="toolbar-actions">
+            <select id="filter-periode" class="select-compact">
               <option value="ALL">Semua Periode</option>
               <option value="Harian">Harian</option>
               <option value="Mingguan">Mingguan</option>
               <option value="Bulanan">Bulanan</option>
             </select>
-          </div>
-
-          <div id="quick-filter-bar" class="chip-bar">
-            <button type="button" class="chip-btn active" data-status-filter="ALL">Semua</button>
-            <button type="button" class="chip-btn" data-status-filter="PENDING">Menunggu Validasi</button>
-            <button type="button" class="chip-btn" data-status-filter="VERIFIED">Terverifikasi</button>
-            <button type="button" class="chip-btn" data-status-filter="NOK">Ada NOK</button>
-          </div>
-
-          <div class="table-responsive">
-            <table>
-              <thead>
-                <tr>
-                  <th>Waktu &amp; Periode</th>
-                  <th>Section &amp; Pelapor</th>
-                  <th>Ringkasan Checklist</th>
-                  <th>Ringkasan &amp; Kendala</th>
-                  <th>Status</th>
-                  <th>Aksi</th>
-                </tr>
-              </thead>
-              <tbody id="tbody-laporan">
-                <tr><td colspan="6">Belum ada data dimuat.</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <!-- TAB 3: TEMPLATE CHECKLIST -->
-      <section id="view-template" class="tab-view hidden">
-        <div class="card">
-          <h2>Kelola Template Checklist</h2>
-          <form id="form-template">
-            <input type="hidden" id="tpl-id">
-            <div class="grid-3">
-              <div class="form-group">
-                <label for="tpl-section">Section</label>
-                <select id="tpl-section">
-                  <option value="VIP">VIP</option>
-                  <option value="Ticketing">Ticketing</option>
-                  <option value="Operasional">Operasional</option>
-                  <option value="Domestik">Domestik</option>
-                  <option value="Admin">Admin</option>
-                </select>
-              </div>
-              <div class="form-group">
-                <label for="tpl-jabatan">Jabatan</label>
-                <select id="tpl-jabatan">
-                  <option value="ALL">Semua Jabatan</option>
-                  <option value="rank_and_file">Rank &amp; File</option>
-                  <option value="junior_supervisor">Junior Supervisor</option>
-                  <option value="supervisor">Supervisor</option>
-                  <option value="executive">Executive</option>
-                </select>
-              </div>
-              <div class="form-group">
-                <label for="tpl-periode">Periode</label>
-                <select id="tpl-periode">
-                  <option value="Harian">Harian</option>
-                  <option value="Mingguan">Mingguan</option>
-                  <option value="Bulanan">Bulanan</option>
-                </select>
-              </div>
-            </div>
-
-            <div class="grid-3">
-              <div class="form-group">
-                <label for="tpl-tahap">Tahap</label>
-                <select id="tpl-tahap">
-                  <option value="Awal Shift">Awal Shift</option>
-                  <option value="Saat Operasional">Saat Operasional</option>
-                  <option value="Ahir Shift">Ahir Shift</option>
-                </select>
-              </div>
-              <div class="form-group">
-                <label for="tpl-jobdesk">Jobdesk / Posisi (Opsional)</label>
-                <input type="text" id="tpl-jobdesk" placeholder="Contoh: Manifest, Bagasi">
-              </div>
-              <div class="form-group">
-                <label for="tpl-point">Point Pengecekan</label>
-                <input type="text" id="tpl-point" required placeholder="Masukkan poin checklist...">
-              </div>
-            </div>
-
-            <div class="form-actions">
-              <button type="submit" id="btn-save-tpl" class="btn-primary">+ Simpan Point Template</button>
-              <button type="button" id="btn-cancel-tpl" class="btn-outline hidden">Batal Edit</button>
-            </div>
-          </form>
-        </div>
-
-        <div class="card">
-          <div class="filter-row">
-            <select id="tpl-filter-section">
+            <select id="filter-section" class="hidden select-compact">
               <option value="ALL">Semua Section</option>
               <option value="VIP">VIP</option>
               <option value="Ticketing">Ticketing</option>
@@ -290,109 +141,244 @@
               <option value="Domestik">Domestik</option>
               <option value="Admin">Admin</option>
             </select>
-            <select id="tpl-filter-jabatan">
+            <button type="button" class="btn-outline btn-sm" id="btn-refresh-laporan">Refresh Data</button>
+            <button type="button" class="btn-sm hidden" id="btn-export">Export CSV</button>
+          </div>
+        </div>
+
+        <div id="executive-kpi" class="kpi-grid hidden">
+          <div class="kpi-card">
+            <div class="kpi-label">Total Laporan Tampil</div>
+            <div class="kpi-val" id="kpi-total">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Sudah Tervalidasi</div>
+            <div class="kpi-val" id="kpi-verified">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Menunggu Validasi</div>
+            <div class="kpi-val" id="kpi-pending">0</div>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>Periode, Tanggal &amp; Jam</th>
+                <th>Section, Area &amp; Pelapor</th>
+                <th>Checklist</th>
+                <th>Ringkasan &amp; Kendala</th>
+                <th>Status</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-laporan"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- PANEL KELOLA TEMPLATE CHECKLIST (1 MASTER TAB) -->
+      <section id="panel-template" class="card hidden">
+        <h3>Kelola Template Checklist (Master)</h3>
+        <p class="text-muted small-text">Kelola template per Section dan Jabatan langsung dari web. Pilih <code>ALL</code> pada Jabatan jika poin berlaku untuk seluruh jabatan di section tersebut.</p>
+
+        <form id="form-template" class="form-divider">
+          <input type="hidden" id="tpl-id">
+          <div class="grid-4">
+            <div class="form-group">
+              <label for="tpl-section">Section</label>
+              <select id="tpl-section" required>
+                <option value="VIP">VIP</option>
+                <option value="Ticketing">Ticketing</option>
+                <option value="Operasional">Operasional</option>
+                <option value="Domestik">Domestik</option>
+                <option value="Admin">Admin</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="tpl-jabatan">Jabatan</label>
+              <select id="tpl-jabatan" required>
+                <option value="ALL">Semua Jabatan (ALL)</option>
+                <option value="rank_and_file">Rank &amp; File</option>
+                <option value="junior_supervisor">Junior Supervisor</option>
+                <option value="supervisor">Supervisor</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="tpl-periode">Periode</label>
+              <select id="tpl-periode" required>
+                <option value="Harian">Harian</option>
+                <option value="Mingguan">Mingguan</option>
+                <option value="Bulanan">Bulanan</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="tpl-tahap">Tahap / Fase</label>
+              <select id="tpl-tahap" required>
+                <option value="Awal Shift">Awal Shift</option>
+                <option value="Saat Operasional">Saat Operasional</option>
+                <option value="Akhir Shift">Akhir Shift</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="tpl-point">Point Pengecekan</label>
+            <input type="text" id="tpl-point" required placeholder="Contoh: Cek kebersihan & kerapihan area lounge VIP">
+          </div>
+
+          <div class="toolbar-actions">
+            <button type="submit" id="btn-save-tpl">+ Simpan Point Template</button>
+            <button type="button" class="btn-outline hidden" id="btn-cancel-tpl">Batal Edit</button>
+          </div>
+        </form>
+
+        <div class="panel-header">
+          <h3 class="no-margin">Daftar Template Aktif</h3>
+          <div class="toolbar-actions">
+            <select id="tpl-filter-section" class="select-compact">
+              <option value="VIP">VIP</option>
+              <option value="ALL">Semua Section</option>
+              <option value="Ticketing">Ticketing</option>
+              <option value="Operasional">Operasional</option>
+              <option value="Domestik">Domestik</option>
+              <option value="Admin">Admin</option>
+            </select>
+            <select id="tpl-filter-jabatan" class="select-compact">
               <option value="ALL">Semua Jabatan</option>
               <option value="rank_and_file">Rank &amp; File</option>
               <option value="junior_supervisor">Junior Supervisor</option>
               <option value="supervisor">Supervisor</option>
+            </select>
+            <button type="button" class="btn-outline btn-sm" id="btn-refresh-tpl">Refresh</button>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>Section</th>
+                <th>Jabatan</th>
+                <th>Periode</th>
+                <th>Tahap / Fase</th>
+                <th>Point Pengecekan</th>
+                <th style="width: 150px;">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-template"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- PANEL KELOLA USER -->
+      <section id="panel-users" class="card hidden">
+        <h3>Tambah Akun User Baru</h3>
+        <form id="form-add-user" class="form-divider">
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="new-nama">Nama Lengkap</label>
+              <input type="text" id="new-nama" required placeholder="Contoh: Rina Sari">
+            </div>
+            <div class="form-group">
+              <label for="new-username">Username Login (Tanpa Spasi)</label>
+              <input type="text" id="new-username" required placeholder="Contoh: rina_vip">
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="new-password">Password</label>
+              <input type="password" id="new-password" required placeholder="••••••••">
+            </div>
+            <div class="form-group">
+              <label for="new-section">Section</label>
+              <select id="new-section" required>
+                <option value="VIP">VIP</option>
+                <option value="Ticketing">Ticketing</option>
+                <option value="Operasional">Operasional</option>
+                <option value="Domestik">Domestik</option>
+                <option value="Admin">Admin</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="new-role">Jabatan (Role)</label>
+            <select id="new-role" required>
+              <option value="rank_and_file">Rank &amp; File</option>
+              <option value="junior_supervisor">Junior Supervisor</option>
+              <option value="supervisor">Supervisor</option>
               <option value="executive">Executive</option>
+              <option value="manager">Manager</option>
             </select>
           </div>
 
-          <div class="table-responsive">
-            <table>
-              <thead>
-                <tr>
-                  <th>Section</th>
-                  <th>Jabatan</th>
-                  <th>Periode</th>
-                  <th>Tahap</th>
-                  <th>Point &amp; Posisi</th>
-                  <th>Aksi</th>
-                </tr>
-              </thead>
-              <tbody id="tbody-template">
-                <tr><td colspan="6">Belum ada template dimuat.</td></tr>
-              </tbody>
-            </table>
-          </div>
+          <button type="submit" id="btn-add-user">+ Simpan User Baru</button>
+        </form>
+
+        <h3>Daftar User Terdaftar</h3>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>Nama</th>
+                <th>Username</th>
+                <th>Section</th>
+                <th>Jabatan</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-users"></tbody>
+          </table>
         </div>
       </section>
-
-      <!-- TAB 4: MANAJEMEN USER -->
-      <section id="view-users" class="tab-view hidden">
-        <div class="card">
-          <h2>Manajemen User</h2>
-          <form id="form-user">
-            <div class="grid-4">
-              <div class="form-group">
-                <label for="usr-username">Username</label>
-                <input type="text" id="usr-username" required>
-              </div>
-              <div class="form-group">
-                <label for="usr-password">Password</label>
-                <input type="password" id="usr-password" required>
-              </div>
-              <div class="form-group">
-                <label for="usr-nama">Nama Lengkap</label>
-                <input type="text" id="usr-nama" required>
-              </div>
-              <div class="form-group">
-                <label for="usr-role">Role</label>
-                <select id="usr-role">
-                  <option value="rank_and_file">Rank &amp; File</option>
-                  <option value="junior_supervisor">Junior Supervisor</option>
-                  <option value="supervisor">Supervisor</option>
-                  <option value="executive">Executive</option>
-                  <option value="manager">Manager</option>
-                </select>
-              </div>
-            </div>
-            <div class="form-actions">
-              <button type="submit" id="btn-save-user" class="btn-primary">Tambah User</button>
-            </div>
-          </form>
-        </div>
-
-        <div class="card">
-          <div class="table-responsive">
-            <table>
-              <thead>
-                <tr>
-                  <th>Username</th>
-                  <th>Nama</th>
-                  <th>Section</th>
-                  <th>Role</th>
-                  <th>Aksi</th>
-                </tr>
-              </thead>
-              <tbody id="tbody-users">
-                <tr><td colspan="5">Belum ada data user.</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-    </main>
+    </div>
   </div>
 
   <!-- MODAL DETAIL LAPORAN -->
-  <div id="modal-detail-laporan" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+  <div id="modal-detail-laporan" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-detail-title">
     <div class="modal-card">
       <div class="modal-header">
         <div>
-          <h3 id="modal-detail-title">Detail Laporan</h3>
-          <div id="modal-detail-sub" class="small-text text-muted">-</div>
+          <h3 id="modal-detail-title" class="no-margin">Detail Laporan</h3>
+          <div id="modal-detail-sub" class="text-muted small-text"></div>
         </div>
-        <button type="button" id="btn-close-modal" class="btn-outline btn-sm" onclick="LaporanModule.closeReportDetail()">Tutup</button>
+        <button type="button" class="btn-outline btn-sm" id="btn-close-modal">Tutup</button>
       </div>
       <div id="modal-detail-body" class="modal-body"></div>
     </div>
   </div>
 
-  <script src="config.js?v=20261221"></script>
-  <script src="auth.js?v=20261221"></script>
-  <script src="laporan.js?v=20261221"></script>
-  <script src="main.js?v=20261221"></script>
+  <!-- Tanggal & Jam dikunci -->
+<input type="date" id="inp-tanggal" readonly>
+<input type="time" id="inp-jam" step="1" readonly>
+
+<!-- Jobdesk / Posisi (khusus Rank & File; section lain kosong dulu) -->
+<div id="wrap-jobdesk" class="hidden">
+  <label for="inp-jobdesk">Jobdesk / Posisi</label>
+  <select id="inp-jobdesk"></select>
+</div>
+
+<!-- Filter Tahap untuk Rank & File (Awal Shift, Saat Operasional, Ahir Shift) -->
+<div id="wrap-tahap-filter" class="hidden">
+  <label for="inp-tahap-filter">Tahap Checklist</label>
+  <select id="inp-tahap-filter">
+    <option value="ALL">Semua Tahap</option>
+    <option value="Awal Shift">Awal Shift</option>
+    <option value="Saat Operasional">Saat Operasional</option>
+    <option value="Ahir Shift">Ahir Shift</option>
+  </select>
+</div>
+
+<!-- Di Form Edit / Tambah Template Checklist -->
+<label for="tpl-jobdesk">Jobdesk / Posisi (Opsional)</label>
+<input type="text" id="tpl-jobdesk" placeholder="Contoh: Manifest, Bagasi, atau kosongkan">
+
+  <script src="config.js"></script>
+  <script src="auth.js"></script>
+  <script src="laporan.js"></script>
+  <script src="main.js"></script>
 </body>
 </html>
