@@ -580,5 +580,77 @@ thead th {
   animation: panelFadeIn 0.18s ease-out;
 }
 
+/* Badge & aksen Urgent Report */
+.badge-urgent {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #fff1f2;
+  background: rgba(225, 29, 72, 0.22);
+  border: 1px solid rgba(251, 113, 133, 0.65);
+  box-shadow: 0 0 0 1px rgba(225, 29, 72, 0.15);
+  vertical-align: middle;
+}
+
+tr.urgent-row {
+  background: rgba(225, 29, 72, 0.06);
+}
+
+tr.urgent-row td:first-child {
+  box-shadow: inset 3px 0 0 #fb7185;
+}
+
+tr.urgent-row:hover {
+  background: rgba(225, 29, 72, 0.12);
+}
+
+/* Catatan verifikator di dalam sel tabel */
+.verifier-note {
+  margin-top: 6px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  color: #f3e5ab;
+  background: rgba(212, 175, 55, 0.09);
+  border-left: 3px solid var(--gold, #d4af37);
+}
+
+.verifier-note strong {
+  color: var(--gold, #d4af37);
+  font-weight: 600;
+}
+
+/* Blok catatan verifikator di modal detail */
+.modal-verifier-box {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: rgba(212, 175, 55, 0.08);
+  border: 1px solid rgba(212, 175, 55, 0.32);
+  border-left: 4px solid var(--gold, #d4af37);
+}
+
+.modal-verifier-box .verifier-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  font-size: 0.8rem;
+  color: var(--text-muted, #9ca3af);
+  margin-bottom: 6px;
+}
+
+.modal-verifier-box .verifier-text {
+  font-size: 0.9rem;
+  color: var(--text-main, #f3f4f6);
+  white-space: pre-wrap;
+}
+
 .toast-item.success { border-left-color: var(--success); }
 .toast-item.error   { border-left-color: var(--danger); }
