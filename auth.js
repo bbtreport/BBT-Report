@@ -167,38 +167,52 @@ const AuthModule = {
     }
   },
 
-  async handleLogin(e) {
-    e.preventDefault();
-    const btn = document.getElementById("btn-login");
-    const msg = document.getElementById("login-msg");
-    if (btn) {
-      btn.disabled = true;
-      btn.innerText = "Memeriksa...";
-    }
-    if (msg) msg.innerText = "";
+async handleLogin(e) {
+  if (e && typeof e.preventDefault === "function") e.preventDefault();
 
-    try {
-      const data = await callApi({
-        action: "login",
-        username: document.getElementById("login-user").value,
-        password: document.getElementById("login-pass").value
-      });
+  const userEl = document.getElementById("login-username") || document.getElementById("username");
+  const passEl = document.getElementById("login-password") || document.getElementById("password");
+  const errEl  = document.getElementById("login-error");
 
-      if (data && data.status === "success") {
-        this.saveSession(data.user);
-        AppController.showApp();
-      } else if (msg) {
-        msg.innerText = data ? data.message : "Login gagal.";
-      }
-    } catch (err) {
-      if (msg) msg.innerText = "Gagal terhubung ke server.";
-    } finally {
-      if (btn) {
-        btn.disabled = false;
-        btn.innerText = "Masuk";
-      }
+  const showErr = (msg) => {
+    if (errEl) {
+      errEl.textContent = msg;
+      errEl.classList.remove("hidden");
+    } else {
+      alert(msg);
     }
-  },
+  };
+
+  if (errEl) {
+    errEl.textContent = "";
+    errEl.classList.add("hidden");
+  }
+
+  const username = String(userEl?.value || "").trim();
+  const password = String(passEl?.value || "").trim();
+
+  if (!username || !password) {
+    showErr("Username dan password wajib diisi.");
+    return;
+  }
+
+  try {
+    const res = await callApi({ action: "login", username, password });
+    if (!res || res.status !== "success" || !res.user) {
+      showErr(res?.message || "Username atau password salah!");
+      return;
+    }
+
+    this.currentUser = res.user;
+    if (typeof this.saveSession === "function") this.saveSession(res.user);
+    if (typeof AppController !== "undefined" && typeof AppController.showApp === "function") {
+      AppController.showApp();
+    }
+  } catch (err) {
+    showErr("Gagal menghubungi server login. Cek koneksi atau deployment.");
+  }
+},
+
 
   async handleAddUser(e) {
     e.preventDefault();
