@@ -698,6 +698,152 @@ tr.urgent-row:hover {
   box-sizing: border-box;
 }
 
+:root {
+  --bg-page: #f1f5f9;
+  --bg-surface: #ffffff;
+  --bg-soft: #f8fafc;
+  --blue-primary: #0284c7;
+  --blue-dark: #0369a1;
+  --blue-tint: #e0f2fe;
+  --text-main: #0f172a;
+  --text-muted: #475569;
+  --border-light: #cbd5e1;
+}
+
+html, body {
+  background: var(--bg-page);
+  color: var(--text-main);
+  color-scheme: light;
+}
+
+#view-login {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: linear-gradient(160deg, #e0f2fe 0%, #f8fafc 55%, #bae6fd 100%);
+}
+
+#view-login .login-card {
+  width: 100%;
+  max-width: 420px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: 16px;
+  padding: 32px 28px;
+  box-shadow: 0 16px 40px rgba(2, 132, 199, 0.14);
+}
+
+#view-app {
+  min-height: 100vh;
+  background: var(--bg-page);
+  color: var(--text-main);
+}
+
+#view-app .topbar {
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-light);
+  color: var(--text-main);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 20px;
+}
+
+#view-app .tab-nav {
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-light);
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  padding: 10px 20px;
+  overflow-x: auto;
+}
+
+#view-app .tab-btn {
+  background: var(--bg-soft);
+  color: var(--text-main);
+  border: 1px solid var(--border-light);
+  border-radius: 8px;
+  padding: 8px 14px;
+  white-space: nowrap;
+}
+
+#view-app .tab-btn.active {
+  background: var(--blue-primary);
+  color: #ffffff;
+  border-color: var(--blue-primary);
+}
+
+#view-app .card,
+#view-app .kpi-card,
+.modal-card {
+  background: var(--bg-surface);
+  color: var(--text-main);
+  border: 1px solid var(--border-light);
+  border-radius: 12px;
+}
+
+/* Paksa semua input, select, dan textarea terang & terbaca */
+#view-login input,
+#view-login select,
+#view-login textarea,
+#view-app input,
+#view-app select,
+#view-app textarea,
+.modal-card input,
+.modal-card select,
+.modal-card textarea {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  caret-color: #0284c7 !important;
+  border: 1px solid var(--border-light) !important;
+  opacity: 1 !important;
+  color-scheme: light;
+}
+
+#view-app input[readonly],
+#view-app input:disabled,
+#view-app select:disabled {
+  background-color: #e0f2fe !important;
+  color: #0f172a !important;
+}
+
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill {
+  -webkit-text-fill-color: #0f172a !important;
+  -webkit-box-shadow: 0 0 0 1000px #f0f9ff inset !important;
+  box-shadow: 0 0 0 1000px #f0f9ff inset !important;
+}
+
+#view-app table,
+#view-app th,
+#view-app td {
+  color: var(--text-main);
+  border-color: var(--border-light);
+}
+
+#view-app th {
+  background: var(--blue-tint);
+  color: var(--blue-dark);
+}
+
+#view-app .btn-primary {
+  background: var(--blue-primary);
+  color: #ffffff;
+  border: 1px solid var(--blue-dark);
+}
+
+#view-app .btn-outline {
+  background: #ffffff;
+  color: var(--blue-dark);
+  border: 1px solid var(--blue-primary);
+}
 
 .hidden {
   display: none !important;
