@@ -163,26 +163,22 @@ const LaporanModule = {
     const role = String(user?.role || "rank_and_file").trim().toLowerCase();
     const isRankAndFile = role === "rank_and_file";
 
-    const wrapJobdesk = document.getElementById("wrap-jobdesk");
-    const selJobdesk = document.getElementById("inp-jobdesk");
-    const wrapTahap = document.getElementById("wrap-tahap-filter");
+    const wrapFase = document.getElementById("wrap-fase-kerja");
+    const selFase = document.getElementById("inp-fase-kerja");
+    const wrapJobdesk = document.getElementById("wrap-jobdesk-rf");
+    const selJobdesk = document.getElementById("inp-jobdesk-rf");
 
-    if (wrapTahap) {
-      wrapTahap.classList.toggle("hidden", !isRankAndFile);
+    if (wrapFase) {
+      wrapFase.classList.toggle("hidden", !isRankAndFile);
+      if (selFase && !isRankAndFile) selFase.value = "ALL";
     }
 
     if (!wrapJobdesk || !selJobdesk) return;
 
-    if (!isRankAndFile) {
+    const positions = isRankAndFile ? (this.JOBDESK_BY_SECTION[section] || []) : [];
+    if (!isRankAndFile || positions.length === 0) {
       wrapJobdesk.classList.add("hidden");
-      selJobdesk.innerHTML = `<option value="">-</option>`;
-      return;
-    }
-
-    const positions = this.JOBDESK_BY_SECTION[section] || [];
-    if (positions.length === 0) {
-      wrapJobdesk.classList.add("hidden");
-      selJobdesk.innerHTML = `<option value="">Kosong</option>`;
+      selJobdesk.innerHTML = "";
       return;
     }
 
@@ -349,8 +345,8 @@ const LaporanModule = {
       actualRole === "junior_supervisor";
 
     const shiftLower = String(shiftValue || "").toLowerCase().trim();
-    const tahapFilter = String(document.getElementById("inp-tahap-filter")?.value || "ALL").trim();
-    const jobdeskFilter = String(document.getElementById("inp-jobdesk")?.value || "ALL").trim().toLowerCase();
+    const tahapFilter = String(document.getElementById("inp-fase-kerja")?.value || "ALL").trim();
+    const jobdeskFilter = String(document.getElementById("inp-jobdesk-rf")?.value || "ALL").trim().toLowerCase();
 
     const visibleItems = this.templateItems.filter(it => {
       const tahapNorm = this.normalizeTahap(it.tahap);
