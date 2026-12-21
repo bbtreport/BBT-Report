@@ -110,6 +110,107 @@ const AppController = {
     if (tab === "users") AuthModule.loadUsers();
   },
 
+  function showPasswordWarning(msg) {
+  const errEl = document.getElementById("pwd-error");
+  if (errEl) {
+    errEl.textContent = msg;
+    errEl.classList.remove("hidden");
+  }
+  if (typeof LaporanModule !== "undefined" && LaporanModule.showToast) {
+    LaporanModule.showToast(msg, "error");
+  }
+}
+
+function clearPasswordWarning() {
+  const errEl = document.getElementById("pwd-error");
+  if (errEl) {
+    errEl.textContent = "";
+    errEl.classList.add("hidden");
+  }
+}
+
+async function handleChangePassword(e) {
+  e.preventDefault();
+  clearPasswordWarning();
+
+  const user = (typeof AuthModule !== "undefined") ? AuthModule.currentUser : null;
+  if (!user) {
+    showPasswordWarning("Sesi login tidak ditemukan. Silakan login ulang.");
+    return;
+  }
+
+  const oldPassword = document.getElementById("pwd-old")?.value || "";
+  const newPassword = document.getElementById("pwd-new")?.value || "";
+  const confirmPassword = document.getElementById("pwd-confirm")?.value || "";
+
+  if (!oldPassword || !newPassword || !confirmPassword) {
+    showPasswordWarning("Password lama, password baru, dan konfirmasi wajib diisi.");
+    return;
+  }
+
+  if (newPassword.length < 6) {
+    showPasswordWarning("Peringatan: panjang password baru minimal 6 karakter.");
+    document.getElementById("pwd-new")?.focus();
+    return;
+  }
+
+  if (newPassword !== confirmPassword) {
+    showPasswordWarning("Konfirmasi password baru tidak cocok.");
+    document.getElementById("pwd-confirm")?.focus();
+    return;
+  }
+
+  const btn = document.getElementById("btn-change-password");
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "Menyimpan...";
+  }
+
+  try {
+    const res = await callApi({
+      action: "changePassword",
+      username: user.username,
+      oldPassword,
+      newPassword
+    });
+
+    if (res && res.status === "success") {
+      document.getElementById("form-change-password")?.reset();
+      clearPasswordWarning();
+      if (typeof LaporanModule !== "undefined" && LaporanModule.showToast) {
+        LaporanModule.showToast(res.message || "Password berhasil diperbarui.", "success");
+      }
+    } else {
+      showPasswordWarning(res?.message || "Gagal memperbarui password.");
+    }
+  } catch (err) {
+    showPasswordWarning("Terjadi kesalahan koneksi saat mengganti password.");
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "Simpan Password Baru";
+    }
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  const formPwd = document.getElementById("form-change-password");
+  if (formPwd) {
+    formPwd.addEventListener("submit", handleChangePassword);
+  }
+
+  const newPwdInput = document.getElementById("pwd-new");
+  if (newPwdInput) {
+    newPwdInput.addEventListener("input", () => {
+      if (newPwdInput.value.length > 0 && newPwdInput.value.length < 6) {
+        showPasswordWarning("Peringatan: panjang password minimal 6 karakter.");
+      } else {
+        clearPasswordWarning();
+      }
+    });
+  }
+});
+  
   logout() {
     AuthModule.clearSession();
     location.reload();
