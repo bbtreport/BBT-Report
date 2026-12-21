@@ -84,6 +84,24 @@
               <label for="inp-shift">Shift Kerja</label>
               <select id="inp-shift" required></select>
             </div>
+            <div class="form-group">
+            <label for="inp-shift">Shift Kerja</label>
+            <select id="inp-shift"></select>
+            </div>
+            <div id="wrap-fase-kerja" class="form-group hidden">
+            <label for="inp-fase-kerja">Fase Kerja</label>
+            <select id="inp-fase-kerja">
+              <option value="ALL">Semua Fase</option>
+              <option value="Awal Shift">Awal Shift</option>
+              <option value="Saat Operasional">Saat Operasional</option>
+              <option value="Ahir Shift">Ahir Shift</option>
+            </select>
+            </div>
+
+            <div id="wrap-jobdesk-rf" class="form-group hidden">
+              <label for="inp-jobdesk-rf">Jobdesk / Posisi</label>
+              <select id="inp-jobdesk-rf"></select>
+            </div>
           </div>
 
           <!-- CHECKLIST TABEL RAPI (OTOMATIS DARI TEMPLATE MASTER) -->
@@ -372,9 +390,6 @@
   </select>
 </div>
 
-<!-- Di Form Edit / Tambah Template Checklist -->
-<label for="tpl-jobdesk">Jobdesk / Posisi (Opsional)</label>
-<input type="text" id="tpl-jobdesk" placeholder="Contoh: Manifest, Bagasi, atau kosongkan">
 
   <script src="config.js"></script>
   <script src="auth.js"></script>
