@@ -3,14 +3,116 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Portal Laporan Departemen</title>
+  <title>Portal Laporan Ferry Terminal Department</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="style.css?v=20261221">
+  <link rel="stylesheet" href="style.css?v=20261221b">
+  <style>
+    :root {
+      --bg-grad-1: #0f172a;
+      --bg-grad-2: #1e3a5f;
+      --accent: #0ea5e9;
+      --accent-dark: #0284c7;
+      --surface: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+    }
+
+    .login-wrapper {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: radial-gradient(circle at top left, var(--bg-grad-2), var(--bg-grad-1));
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border-radius: 16px;
+      padding: 32px 28px;
+      box-shadow: 0 24px 60px rgba(2, 6, 23, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .login-kicker {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent-dark);
+      background: #e0f2fe;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    .login-card h1 {
+      margin: 0 0 6px;
+      font-size: 22px;
+      line-height: 1.25;
+      color: var(--text-main);
+    }
+
+    .login-card .subtitle {
+      margin: 0 0 22px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .login-card .form-group {
+      margin-bottom: 14px;
+    }
+
+    .login-card input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 11px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      font-size: 14px;
+    }
+
+    .login-card input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.16);
+    }
+
+    .login-card .btn-primary {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      font-weight: 600;
+      margin-top: 4px;
+    }
+
+    .user-detail-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .user-detail-pill {
+      background: #f1f5f9;
+      color: var(--text-main);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+  </style>
 </head>
 <body>
   <section id="view-login" class="login-wrapper">
     <div class="login-card">
-      <h1>Portal Laporan Departemen</h1>
+      <span class="login-kicker">Ferry Terminal Operations</span>
+      <h1>Portal Laporan Ferry Terminal Department</h1>
       <p class="subtitle">Masuk untuk mengisi laporan, memantau hasil, dan validasi.</p>
       <form id="form-login">
         <div class="form-group">
@@ -30,8 +132,11 @@
   <div id="view-app" class="app-shell hidden">
     <header class="topbar">
       <div class="topbar-left">
-        <h1 class="brand-title">Portal Laporan Departemen</h1>
-        <span id="user-badge" class="user-badge">-</span>
+        <h1 class="brand-title">Portal Laporan Ferry Terminal Department</h1>
+        <div id="user-info-bar" class="user-detail-strip">
+          <span id="user-badge" class="user-badge">-</span>
+          <span id="user-detail-meta" class="user-detail-pill">Section: - · Role: -</span>
+        </div>
       </div>
       <div class="topbar-right">
         <button type="button" id="btn-logout" class="btn-outline btn-sm">Keluar</button>
@@ -89,14 +194,18 @@
               </div>
             </div>
 
-            <div class="grid-2">
+            <div class="grid-3">
               <div class="form-group">
                 <label for="inp-tanggal">Tanggal Laporan</label>
                 <input type="date" id="inp-tanggal" readonly>
               </div>
               <div class="form-group">
+                <label for="inp-jam">Jam Input Laporan</label>
+                <input type="text" id="inp-jam" readonly>
+              </div>
+              <div class="form-group">
                 <label for="inp-area">Area / Posisi</label>
-                <input type="text" id="inp-area" placeholder="Contoh: Gate A, Counter 1">
+                <select id="inp-area"></select>
               </div>
             </div>
 
@@ -105,7 +214,7 @@
                 <thead>
                   <tr>
                     <th>Item Pemeriksaan</th>
-                    <th>Jobdesk / Posisi</th>
+                    <th>Area / Jobdesk</th>
                     <th class="text-center">OK</th>
                     <th class="text-center">NOK</th>
                     <th class="text-center">N/A</th>
@@ -242,8 +351,8 @@
                 <input type="text" id="tpl-tahap" placeholder="Contoh: Pemeriksaan Gate / Dokumen">
               </div>
               <div class="form-group">
-                <label for="tpl-jobdesk">Jobdesk / Posisi</label>
-                <input type="text" id="tpl-jobdesk" placeholder="Contoh: Manifest, Bagasi">
+                <label for="tpl-jobdesk">Area / Jobdesk</label>
+                <input type="text" id="tpl-jobdesk" placeholder="Contoh: Manifest, Bagasi, Gate A">
               </div>
               <div class="form-group">
                 <label for="tpl-point">Point Pengecekan</label>
@@ -396,9 +505,9 @@
     </div>
   </div>
 
-  <script src="config.js?v=20261221"></script>
-  <script src="auth.js?v=20261221"></script>
-  <script src="laporan.js?v=20261221"></script>
-  <script src="main.js?v=20261221"></script>
+  <script src="config.js?v=20261221b"></script>
+  <script src="auth.js?v=20261221b"></script>
+  <script src="laporan.js?v=20261221b"></script>
+  <script src="main.js?v=20261221b"></script>
 </body>
 </html>
