@@ -47,8 +47,14 @@ const AppController = {
       LaporanModule.loadChecklistTemplate(AuthModule.getActiveSection(), e.target.value, role);
     });
 
-    this.bindSafe("inp-jobdesk-rf", "change", () => {
-      LaporanModule.renderChecklistByJobdesk();
+    this.bindSafe("inp-shift", "change", () => {
+      LaporanModule.renderChecklistBySelection();
+    });
+
+    ["inp-jobdesk-rf", "inp-area"].forEach(id => {
+      this.bindSafe(id, "change", () => {
+        LaporanModule.renderChecklistBySelection();
+      });
     });
 
     this.bindSafe("btn-reset-form", "click", () => LaporanModule.resetForm());
@@ -154,6 +160,9 @@ const AppController = {
     document.getElementById("view-login")?.classList.add("hidden");
     document.getElementById("view-app")?.classList.remove("hidden");
     AuthModule.applyPermissionsToUI();
+    if (typeof LaporanModule.syncUserHeaderDetails === "function") {
+      LaporanModule.syncUserHeaderDetails();
+    }
     LaporanModule.initFormDefaults();
     this.switchTab("input");
   },
