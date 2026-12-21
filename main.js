@@ -156,16 +156,19 @@ const AppController = {
     }
   },
 
-  showApp() {
+    showApp() {
     document.getElementById("view-login")?.classList.add("hidden");
     document.getElementById("view-app")?.classList.remove("hidden");
+
     AuthModule.applyPermissionsToUI();
     if (typeof LaporanModule.syncUserHeaderDetails === "function") {
       LaporanModule.syncUserHeaderDetails();
     }
-    LaporanModule.initFormDefaults();
+
     this.switchTab("input");
+    LaporanModule.initFormDefaults();
   },
+
 
   toggleEl(id, className, force) {
     const el = document.getElementById(id);
