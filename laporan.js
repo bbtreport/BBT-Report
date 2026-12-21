@@ -4,6 +4,13 @@ const LaporanModule = {
   allTemplates: [],
   statusFilter: "ALL",
 
+  JOBDESK_BY_SECTION: {
+    Operasional: ["Manifest", "Bagasi"]
+    // Section lain sengaja dikosongkan dulu
+  },
+
+  TAHAP_RANK_AND_FILE: ["Awal Shift", "Saat Operasional", "Ahir Shift"],
+
   showToast(message, type = "info") {
     let wrap = document.getElementById("toast-container");
     if (!wrap) {
@@ -37,6 +44,43 @@ const LaporanModule = {
     return [now.getHours(), now.getMinutes(), now.getSeconds()]
       .map(n => String(n).padStart(2, "0"))
       .join(":");
+  },
+
+  getLockedPeriodeByRole(role) {
+    const r = String(role || "rank_and_file").trim().toLowerCase();
+    if (r === "rank_and_file") return "Harian";
+    if (r === "junior_supervisor" || r === "supervisor") return "Mingguan";
+    if (r === "executive") return "Bulanan";
+    return null;
+  },
+
+  lockDateTimeInputs() {
+    const now = new Date();
+    const yyyy = now.getFullYear();
+    const mm = String(now.getMonth() + 1).padStart(2, "0");
+    const dd = String(now.getDate()).padStart(2, "0");
+
+    const tglEl = document.getElementById("inp-tanggal");
+    if (tglEl) {
+      tglEl.value = `${yyyy}-${mm}-${dd}`;
+      tglEl.readOnly = true;
+      tglEl.setAttribute("readonly", "readonly");
+    }
+
+    const jamEl = document.getElementById("inp-jam");
+    if (jamEl) {
+      jamEl.value = this.getCurrentTimeString();
+      jamEl.readOnly = true;
+      jamEl.setAttribute("readonly", "readonly");
+    }
+  },
+
+  normalizeTahap(tahap) {
+    const raw = String(tahap || "").trim().toLowerCase();
+    if (raw.includes("awal")) return "Awal Shift";
+    if (raw.includes("operasional") || raw.includes("saat")) return "Saat Operasional";
+    if (raw.includes("ahir") || raw.includes("akhir")) return "Ahir Shift";
+    return String(tahap || "-").trim();
   },
 
   formatTanggalLaporan(rawDate) {
@@ -89,6 +133,20 @@ const LaporanModule = {
     const periodeSelect = document.getElementById("inp-periode");
     if (!periodeSelect) return;
 
+    const user = (typeof AuthModule !== "undefined") ? AuthModule.currentUser : null;
+    const role = (typeof AuthModule !== "undefined" && AuthModule.getEffectiveReportRole)
+      ? AuthModule.getEffectiveReportRole()
+      : (user ? user.role : "rank_and_file");
+
+    const locked = this.getLockedPeriodeByRole(role);
+    if (locked) {
+      periodeSelect.innerHTML = `<option value="${locked}">${locked}</option>`;
+      periodeSelect.value = locked;
+      periodeSelect.disabled = true;
+      return;
+    }
+
+    periodeSelect.disabled = false;
     const cfgSectionPeriodes = (typeof APP_CONFIG !== "undefined" && APP_CONFIG.SECTION_PERIODES) || {};
     const cfgDefaultPeriodes = (typeof APP_CONFIG !== "undefined" && Array.isArray(APP_CONFIG.PERIODES) && APP_CONFIG.PERIODES.length > 0)
       ? APP_CONFIG.PERIODES
@@ -100,11 +158,46 @@ const LaporanModule = {
     periodeSelect.innerHTML = list.map(p => `<option value="${p}">${p}</option>`).join("");
   },
 
-    populateLevelLaporan(user) {
+  syncRankAndFileControls(section) {
+    const user = (typeof AuthModule !== "undefined") ? AuthModule.currentUser : null;
+    const role = String(user?.role || "rank_and_file").trim().toLowerCase();
+    const isRankAndFile = role === "rank_and_file";
+
+    const wrapJobdesk = document.getElementById("wrap-jobdesk");
+    const selJobdesk = document.getElementById("inp-jobdesk");
+    const wrapTahap = document.getElementById("wrap-tahap-filter");
+
+    if (wrapTahap) {
+      wrapTahap.classList.toggle("hidden", !isRankAndFile);
+    }
+
+    if (!wrapJobdesk || !selJobdesk) return;
+
+    if (!isRankAndFile) {
+      wrapJobdesk.classList.add("hidden");
+      selJobdesk.innerHTML = `<option value="">-</option>`;
+      return;
+    }
+
+    const positions = this.JOBDESK_BY_SECTION[section] || [];
+    if (positions.length === 0) {
+      wrapJobdesk.classList.add("hidden");
+      selJobdesk.innerHTML = `<option value="">Kosong</option>`;
+      return;
+    }
+
+    wrapJobdesk.classList.remove("hidden");
+    selJobdesk.innerHTML = [
+      `<option value="ALL">Semua Posisi</option>`,
+      ...positions.map(pos => `<option value="${pos}">${pos}</option>`)
+    ].join("");
+  },
+
+  populateLevelLaporan(user) {
     const levelSelect = document.getElementById("inp-level-laporan");
     if (!levelSelect) return;
 
-    const role = user ? String(user.role).trim() : "rank_and_file";
+    const role = user ? String(user.role).trim().toLowerCase() : "rank_and_file";
     const getLabel = (r) => (typeof AuthModule !== "undefined" && AuthModule.getRoleLabel)
       ? AuthModule.getRoleLabel(r)
       : r;
@@ -129,7 +222,6 @@ const LaporanModule = {
       levelSelect.value = role;
     }
   },
-
 
   syncTemplateSectionLock() {
     const tplSecEl = document.getElementById("tpl-section");
@@ -177,17 +269,7 @@ const LaporanModule = {
     const titleEl = document.getElementById("form-title");
     if (titleEl) titleEl.innerText = `Form Laporan & Checklist — Section ${activeSection}`;
 
-    const tglEl = document.getElementById("inp-tanggal");
-    if (tglEl) {
-      const now = new Date();
-      const yyyy = now.getFullYear();
-      const mm = String(now.getMonth() + 1).padStart(2, "0");
-      const dd = String(now.getDate()).padStart(2, "0");
-      tglEl.value = `${yyyy}-${mm}-${dd}`;
-    }
-
-    const jamEl = document.getElementById("inp-jam");
-    if (jamEl) jamEl.value = this.getCurrentTimeString();
+    this.lockDateTimeInputs();
 
     const shiftEl = document.getElementById("inp-shift");
     if (shiftEl && (!shiftEl.options || shiftEl.options.length === 0)) {
@@ -200,8 +282,9 @@ const LaporanModule = {
       shiftEl.innerHTML = fallbackShifts.map(s => `<option value="${s}">${s}</option>`).join("");
     }
 
-    this.populatePeriodes(activeSection);
     this.populateLevelLaporan(user);
+    this.syncRankAndFileControls(activeSection);
+    this.populatePeriodes(activeSection);
     this.syncTemplateSectionLock();
 
     const periodeEl = document.getElementById("inp-periode");
@@ -253,12 +336,11 @@ const LaporanModule = {
     const tbody = document.getElementById("tbody-checklist-form");
     if (!tbody) return;
 
+    const user = (typeof AuthModule !== "undefined") ? AuthModule.currentUser : null;
+    const actualRole = String(user?.role || "").trim().toLowerCase();
     const effectiveRole = (typeof AuthModule !== "undefined" && AuthModule.getEffectiveReportRole)
-      ? String(AuthModule.getEffectiveReportRole()).trim()
-      : "";
-    const actualRole = (typeof AuthModule !== "undefined" && AuthModule.currentUser && AuthModule.currentUser.role)
-      ? String(AuthModule.currentUser.role).trim()
-      : "";
+      ? String(AuthModule.getEffectiveReportRole()).trim().toLowerCase()
+      : actualRole;
 
     const isSpvOrJrSpv =
       effectiveRole === "supervisor" ||
@@ -267,34 +349,38 @@ const LaporanModule = {
       actualRole === "junior_supervisor";
 
     const shiftLower = String(shiftValue || "").toLowerCase().trim();
+    const tahapFilter = String(document.getElementById("inp-tahap-filter")?.value || "ALL").trim();
+    const jobdeskFilter = String(document.getElementById("inp-jobdesk")?.value || "ALL").trim().toLowerCase();
 
-    const visibleItems = isSpvOrJrSpv
-      ? this.templateItems
-      : this.templateItems.filter(it => {
-          const t = String(it.tahap || "").toLowerCase().trim();
-          if (shiftLower.startsWith("pagi")) {
-            return t.includes("awal") || t.includes("operasional");
-          }
-          if (shiftLower.startsWith("siang")) {
-            return t.includes("operasional") || t.includes("akhir") || t.includes("ahir");
-          }
-          if (shiftLower.startsWith("office hour") || shiftLower.startsWith("full day")) {
-            return true;
-          }
-          return true;
-        });
+    const visibleItems = this.templateItems.filter(it => {
+      const tahapNorm = this.normalizeTahap(it.tahap);
+      const itemJobdesk = String(it.jobdesk || "").trim().toLowerCase();
+
+      if (!isSpvOrJrSpv && actualRole === "rank_and_file") {
+        if (shiftLower.startsWith("pagi") && tahapNorm === "Ahir Shift") return false;
+        if (shiftLower.startsWith("siang") && tahapNorm === "Awal Shift") return false;
+
+        if (tahapFilter !== "ALL" && tahapNorm !== tahapFilter) return false;
+        if (jobdeskFilter && jobdeskFilter !== "all" && itemJobdesk && itemJobdesk !== jobdeskFilter) return false;
+      }
+      return true;
+    });
 
     if (visibleItems.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="6" class="text-muted">Belum ada template checklist untuk fase ini. Silakan tambahkan di tab Template Checklist.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="6" class="text-muted">Belum ada template checklist untuk shift/tahap/posisi ini.</td></tr>`;
       return;
     }
 
     tbody.innerHTML = visibleItems.map((it, idx) => {
+      const tahapNorm = this.normalizeTahap(it.tahap);
       const radioName = `chk_row_${idx}`;
       return `
-        <tr class="chk-table-row" data-tahap="${it.tahap}" data-point="${it.point}">
-          <td><span class="pill-periode">${it.tahap}</span></td>
-          <td>${it.point}</td>
+        <tr class="chk-table-row" data-tahap="${tahapNorm}" data-point="${it.point}" data-jobdesk="${it.jobdesk || ""}">
+          <td><span class="pill-periode">${tahapNorm}</span></td>
+          <td>
+            <div>${it.point}</div>
+            ${it.jobdesk ? `<div class="small-text text-muted">Posisi: ${it.jobdesk}</div>` : ""}
+          </td>
           <td class="text-center"><input type="radio" name="${radioName}" value="OK" aria-label="OK"></td>
           <td class="text-center"><input type="radio" name="${radioName}" value="NOK" aria-label="NOK"></td>
           <td class="text-center"><input type="radio" name="${radioName}" value="N/A" aria-label="N/A"></td>
@@ -312,6 +398,7 @@ const LaporanModule = {
       return {
         tahap: row.dataset.tahap,
         point: row.dataset.point,
+        jobdesk: row.dataset.jobdesk || "",
         status: selected ? selected.value : "-",
         keterangan: noteEl ? String(noteEl.value || "").trim() : ""
       };
@@ -320,6 +407,8 @@ const LaporanModule = {
 
   async handleSubmit(e) {
     e.preventDefault();
+    this.lockDateTimeInputs();
+
     const btn = document.getElementById("btn-submit");
     if (btn) {
       btn.disabled = true;
@@ -335,22 +424,27 @@ const LaporanModule = {
     const shiftEl = document.getElementById("inp-shift");
     const sectionEl = document.getElementById("inp-section");
     const tanggalEl = document.getElementById("inp-tanggal");
-
-    const periode = periodeEl ? periodeEl.value : "Harian";
-    const jamInput = (jamEl && jamEl.value) ? jamEl.value : this.getCurrentTimeString();
-    const areaPosisi = areaEl ? (String(areaEl.value || "").trim() || "-") : "-";
-    const ringkasanAsli = ringkasanEl ? ringkasanEl.value : "";
-    const checklistItems = this.collectChecklistItems();
+    const jobdeskEl = document.getElementById("inp-jobdesk");
 
     const effectiveRole = (typeof AuthModule.getEffectiveReportRole === "function")
       ? AuthModule.getEffectiveReportRole()
-      : String(user.role).trim();
-    const isBackupLevel = String(user.role).trim() !== effectiveRole;
+      : String(user.role).trim().toLowerCase();
+
+    const lockedPeriode = this.getLockedPeriodeByRole(effectiveRole);
+    const periode = lockedPeriode || (periodeEl ? periodeEl.value : "Harian");
+    const jamInput = (jamEl && jamEl.value) ? jamEl.value : this.getCurrentTimeString();
+    const areaPosisi = areaEl ? (String(areaEl.value || "").trim() || "-") : "-";
+    const jobdesk = (jobdeskEl && !jobdeskEl.closest(".hidden") && jobdeskEl.value) ? jobdeskEl.value : "";
+    const ringkasanAsli = ringkasanEl ? ringkasanEl.value : "";
+    const checklistItems = this.collectChecklistItems();
+
+    const isBackupLevel = String(user.role).trim().toLowerCase() !== effectiveRole;
 
     const dataKhusus = {
       Jabatan_Pelapor: `${AuthModule.getRoleLabel(user.role)} (${user.role})`,
       Level_Laporan: `${AuthModule.getRoleLabel(effectiveRole)} (${effectiveRole})${isBackupLevel ? " [Backup]" : ""}`,
       Area_Posisi: areaPosisi,
+      Jobdesk: jobdesk || "-",
       Jam_Input: jamInput,
       Checklist_Items: checklistItems
     };
@@ -360,12 +454,13 @@ const LaporanModule = {
       tanggalShift: tanggalEl ? tanggalEl.value : "",
       jamInput,
       areaPosisi,
+      jobdesk,
       periode,
       shift: shiftEl ? shiftEl.value : "",
       section: sectionEl ? sectionEl.value : AuthModule.getActiveSection(),
       pelapor: user.nama,
       pelaporRole: effectiveRole,
-      ringkasan: `[${periode}] [Level: ${AuthModule.getRoleLabel(effectiveRole)}] [Area: ${areaPosisi}] [Jam ${jamInput}] ${ringkasanAsli}`,
+      ringkasan: `[${periode}] [Level: ${AuthModule.getRoleLabel(effectiveRole)}]${jobdesk ? ` [Posisi: ${jobdesk}]` : ""} [Area: ${areaPosisi}] [Jam ${jamInput}] ${ringkasanAsli}`,
       kendala: kendalaEl ? kendalaEl.value : "",
       dataKhusus
     };
@@ -388,24 +483,23 @@ const LaporanModule = {
     return String(text || "")
       .replace(/^\[(Harian|Mingguan|Bulanan)\]\s*/i, "")
       .replace(/^\[Level:[^\]]+\]\s*/i, "")
+      .replace(/^\[Posisi:[^\]]+\]\s*/i, "")
       .replace(/^\[Area:[^\]]+\]\s*/i, "")
       .replace(/^\[Jam\s+[0-9:]{5,8}\]\s*/i, "");
   },
 
   getFilteredReports() {
     const user = AuthModule.currentUser;
-    const myRole = String(user.role).trim();
+    const myRole = String(user.role).trim().toLowerCase();
     const mySection = String(user.section).trim();
     const myName = String(user.nama).trim();
-    const filterPeriodeEl = document.getElementById("filter-periode");
-    const filterSecEl = document.getElementById("filter-section");
-    const filterPeriode = filterPeriodeEl ? filterPeriodeEl.value : "ALL";
-    const filterSec = filterSecEl ? filterSecEl.value : "ALL";
+    const filterPeriode = document.getElementById("filter-periode")?.value || "ALL";
+    const filterSec = document.getElementById("filter-section")?.value || "ALL";
 
-    return this.allReports.filter(item => {
+    const list = this.allReports.filter(item => {
       const rowSection = String(item.section || "").trim();
       const rowPelapor = String(item.pelapor || "").trim();
-      const rowRole = String(item.pelaporRole || "rank_and_file").trim();
+      const rowRole = String(item.pelaporRole || "rank_and_file").trim().toLowerCase();
       const rowPeriode = String(item.periode || "Harian").trim();
 
       let allowed = false;
@@ -427,7 +521,6 @@ const LaporanModule = {
       }
 
       const periodeMatch = (filterPeriode === "ALL" || rowPeriode.toLowerCase() === filterPeriode.toLowerCase());
-
       const isVerified = String(item.status || "").includes("Terverifikasi");
       const hasNok = Array.isArray(item.checklistItems) &&
         item.checklistItems.some(c => String(c.status || "").toUpperCase() === "NOK");
@@ -438,6 +531,13 @@ const LaporanModule = {
       else if (this.statusFilter === "NOK") statusMatch = hasNok;
 
       return allowed && periodeMatch && statusMatch;
+    });
+
+    return list.sort((a, b) => {
+      const aMine = String(a.pelapor || "").trim() === myName ? 0 : 1;
+      const bMine = String(b.pelapor || "").trim() === myName ? 0 : 1;
+      if (aMine !== bMine) return aMine - bMine;
+      return String(b.id || "").localeCompare(String(a.id || ""));
     });
   },
 
@@ -542,7 +642,10 @@ const LaporanModule = {
                 return `
                   <tr>
                     <td><span class="pill-periode">${it.tahap || "-"}</span></td>
-                    <td>${it.point || "-"}</td>
+                    <td>
+                      <div>${it.point || "-"}</div>
+                      ${it.jobdesk ? `<div class="small-text text-muted">Posisi: ${it.jobdesk}</div>` : ""}
+                    </td>
                     <td class="text-center"><strong class="${cls}">${st}</strong></td>
                     <td>${it.keterangan || "-"}</td>
                   </tr>
@@ -559,7 +662,7 @@ const LaporanModule = {
         <div><strong>Pelapor:</strong> ${r.pelapor || "-"}</div>
         <div><strong>Level Laporan:</strong> ${roleLabel}</div>
         <div><strong>Section:</strong> ${r.section || "-"}</div>
-        <div><strong>Area / Posisi:</strong> ${r.areaPosisi || "-"}</div>
+        <div><strong>Area / Posisi:</strong> ${r.areaPosisi || "-"}${r.jobdesk ? ` (${r.jobdesk})` : ""}</div>
         <div><strong>Periode &amp; Shift:</strong> ${r.periode || "Harian"} / ${r.shift || "-"}</div>
         <div><strong>Tanggal &amp; Jam:</strong> ${tanggalTampil} (${r.jamInput || "-"})</div>
         <div style="grid-column: 1 / -1;"><strong>Status Validasi:</strong> ${r.status || "-"}</div>
@@ -638,6 +741,7 @@ const LaporanModule = {
             </div>
             <div class="sub-meta-inline">
               <span>Area: ${r.areaPosisi || "-"}</span>
+              ${r.jobdesk ? `<span class="sep-dot">·</span><span>${r.jobdesk}</span>` : ""}
               <span class="sep-dot">·</span>
               <span>${roleLabel}</span>
             </div>
@@ -657,7 +761,7 @@ const LaporanModule = {
       `;
     }).join("");
   },
-  
+
   async verifyReport(idLaporan) {
     if (!confirm("Validasi laporan ini sebagai Terverifikasi?")) return;
     try {
@@ -683,7 +787,7 @@ const LaporanModule = {
     const rowsToExport = this.getFilteredReports();
     const esc = (val) => `"${String(val || "").replace(/"/g, '""')}"`;
 
-    let csv = "\uFEFFID Laporan,Periode,Tanggal,Jam Input,Shift,Section,Area / Posisi,Pelapor,Level Laporan,Tahap / Fase,Point Pengecekan,Status Checklist,Keterangan Checklist,Ringkasan,Kendala,Status Validasi\n";
+    let csv = "\uFEFFID Laporan,Periode,Tanggal,Jam Input,Shift,Section,Area / Posisi,Jobdesk,Pelapor,Level Laporan,Tahap / Fase,Point Pengecekan,Status Checklist,Keterangan Checklist,Ringkasan,Kendala,Status Validasi\n";
 
     rowsToExport.forEach(r => {
       const roleLabel = AuthModule.getRoleLabel(r.pelaporRole);
@@ -691,7 +795,7 @@ const LaporanModule = {
       const tanggalExport = this.formatTanggalLaporan(r.tanggalShift);
       const items = Array.isArray(r.checklistItems) && r.checklistItems.length > 0
         ? r.checklistItems
-        : [{ tahap: "-", point: "-", status: "-", keterangan: "-" }];
+        : [{ tahap: "-", point: "-", jobdesk: "", status: "-", keterangan: "-" }];
 
       items.forEach(it => {
         csv += [
@@ -702,6 +806,7 @@ const LaporanModule = {
           esc(r.shift),
           esc(r.section),
           esc(r.areaPosisi || "-"),
+          esc(it.jobdesk || r.jobdesk || "-"),
           esc(r.pelapor),
           esc(roleLabel),
           esc(it.tahap),
@@ -764,8 +869,11 @@ const LaporanModule = {
             <td><span class="section-tag">${t.section}</span></td>
             <td>${AuthModule.getRoleLabel(t.jabatan || "ALL")} <code>(${t.jabatan || "ALL"})</code></td>
             <td>${t.periode}</td>
-            <td><span class="pill-periode">${t.tahap}</span></td>
-            <td>${t.point}</td>
+            <td><span class="pill-periode">${this.normalizeTahap(t.tahap)}</span></td>
+            <td>
+              <div>${t.point}</div>
+              ${t.jobdesk ? `<div class="small-text text-muted">Posisi: ${t.jobdesk}</div>` : ""}
+            </td>
             <td>
               <button type="button" class="btn-outline btn-sm" onclick="LaporanModule.editTemplate('${t.id}')">Edit</button>
               <button type="button" class="btn-danger btn-sm" onclick="LaporanModule.deleteTemplate('${t.id}')">Hapus</button>
@@ -794,6 +902,7 @@ const LaporanModule = {
       : "VIP";
     const tplSecEl = document.getElementById("tpl-section");
     const targetSection = !isCross ? activeSection : (tplSecEl ? tplSecEl.value : activeSection);
+    const jobdeskVal = String(document.getElementById("tpl-jobdesk")?.value || "").trim();
 
     try {
       const res = await callApi({
@@ -804,7 +913,8 @@ const LaporanModule = {
         section: targetSection,
         jabatan: document.getElementById("tpl-jabatan").value,
         periode: document.getElementById("tpl-periode").value,
-        tahap: document.getElementById("tpl-tahap").value,
+        tahap: this.normalizeTahap(document.getElementById("tpl-tahap").value),
+        jobdesk: jobdeskVal,
         point: document.getElementById("tpl-point").value
       });
       this.showToast(res.message, res.status === "success" ? "success" : "error");
@@ -829,7 +939,9 @@ const LaporanModule = {
     document.getElementById("tpl-section").value = item.section;
     document.getElementById("tpl-jabatan").value = item.jabatan || "ALL";
     document.getElementById("tpl-periode").value = item.periode;
-    document.getElementById("tpl-tahap").value = item.tahap;
+    document.getElementById("tpl-tahap").value = this.normalizeTahap(item.tahap);
+    const jobdeskEl = document.getElementById("tpl-jobdesk");
+    if (jobdeskEl) jobdeskEl.value = item.jobdesk || "";
     document.getElementById("tpl-point").value = item.point;
     document.getElementById("btn-save-tpl").innerText = "Simpan Perubahan";
     document.getElementById("btn-cancel-tpl").classList.remove("hidden");
@@ -841,6 +953,8 @@ const LaporanModule = {
     if (formTpl) formTpl.reset();
     const idEl = document.getElementById("tpl-id");
     if (idEl) idEl.value = "";
+    const jobdeskEl = document.getElementById("tpl-jobdesk");
+    if (jobdeskEl) jobdeskEl.value = "";
     const btnSave = document.getElementById("btn-save-tpl");
     if (btnSave) btnSave.innerText = "+ Simpan Point Template";
     const btnCancel = document.getElementById("btn-cancel-tpl");
