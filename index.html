@@ -106,6 +106,46 @@
       border-radius: 999px;
       font-weight: 600;
     }
+    #view-login .login-header {
+  text-align: center;
+}
+
+#view-login .login-card h1 {
+  text-align: center;
+  margin: 0 0 8px;
+  font-size: 22px;
+  line-height: 1.25;
+  color: var(--text-main);
+}
+
+#view-login .login-card h1 span {
+  display: block;
+  margin-top: 2px;
+}
+
+#view-login .login-card .subtitle {
+  text-align: center;
+  margin: 0 0 22px;
+}
+
+/* Revisi warna latar & teks kolom Username / Password */
+#view-login .login-card input,
+#view-login .login-card input:focus,
+#view-login .login-card input[type="password"] {
+  background-color: #f8fafc;
+  color: #0f172a;
+  caret-color: #0f172a;
+  color-scheme: light;
+}
+
+#view-login .login-card input:-webkit-autofill,
+#view-login .login-card input:-webkit-autofill:hover,
+#view-login .login-card input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #0f172a;
+  -webkit-box-shadow: 0 0 0 1000px #f8fafc inset;
+  box-shadow: 0 0 0 1000px #f8fafc inset;
+  transition: background-color 9999s ease-in-out 0s;
+}
   </style>
 </head>
 <body>
