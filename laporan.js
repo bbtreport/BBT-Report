@@ -274,20 +274,25 @@ const LaporanModule = {
     if (submitBtn) submitBtn.disabled = cfg.hold;
   },
 
-  async resetForm() {
-    this.syncUserHeaderDetails();
-    const activeSection = (typeof AuthModule !== "undefined" && AuthModule.getActiveSection)
-      ? AuthModule.getActiveSection()
-      : "VIP";
+    async resetForm() {
     const user = (typeof AuthModule !== "undefined") ? AuthModule.currentUser : null;
+    const activeSection = (typeof AuthModule !== "undefined" && typeof AuthModule.getActiveSection === "function")
+      ? AuthModule.getActiveSection()
+      : (user?.section || "VIP");
+
+    this.syncUserHeaderDetails();
 
     document.getElementById("form-laporan")?.reset();
+
     const secEl = document.getElementById("inp-section");
     if (secEl) secEl.value = activeSection;
 
     const pelaporEl = document.getElementById("inp-pelapor");
     if (pelaporEl) {
-      pelaporEl.value = user ? `${user.nama} (${AuthModule.getRoleLabel(user.role)})` : "";
+      const roleLabel = (typeof AuthModule?.getRoleLabel === "function")
+        ? AuthModule.getRoleLabel(user?.role)
+        : (user?.role || "");
+      pelaporEl.value = user ? `${user.nama || user.username} (${roleLabel})` : "";
     }
 
     const titleEl = document.getElementById("form-title");
@@ -301,8 +306,14 @@ const LaporanModule = {
 
     const periode = document.getElementById("inp-periode")?.value || "Harian";
     const role = String(user?.role || "rank_and_file").trim().toLowerCase();
-    await this.loadChecklistTemplate(activeSection, periode, role);
+
+    try {
+      await this.loadChecklistTemplate(activeSection, periode, role);
+    } catch (err) {
+      console.error("Gagal memuat checklist awal:", err);
+    }
   },
+
 
   async handleSubmit(e) {
     e.preventDefault();
