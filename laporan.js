@@ -240,6 +240,40 @@ const LaporanModule = {
     }).join("");
   },
 
+    populateLevelLaporan(user) {
+    const levelSelect = document.getElementById("inp-level-laporan");
+    if (!levelSelect) return;
+
+    const role = String(user?.role || "rank_and_file").trim().toLowerCase();
+    const label = (typeof AuthModule !== "undefined" && typeof AuthModule.getRoleLabel === "function")
+      ? AuthModule.getRoleLabel(role)
+      : role;
+
+    levelSelect.innerHTML = `<option value="${role}">${label}</option>`;
+    levelSelect.value = role;
+    levelSelect.disabled = true;
+  },
+
+    populatePeriodes() {
+    const periodeSelect = document.getElementById("inp-periode");
+    const holdNote = document.getElementById("periode-hold-note");
+    const submitBtn = document.getElementById("btn-submit");
+    if (!periodeSelect) return;
+
+    const user = (typeof AuthModule !== "undefined") ? AuthModule.currentUser : null;
+    const role = (typeof AuthModule !== "undefined" && typeof AuthModule.getEffectiveReportRole === "function")
+      ? AuthModule.getEffectiveReportRole()
+      : (user ? user.role : "rank_and_file");
+
+    const cfg = this.getPeriodOptionsByRole(role);
+    periodeSelect.innerHTML = cfg.options.map(p => `<option value="${p}">${p}</option>`).join("");
+    periodeSelect.value = cfg.options[0];
+    periodeSelect.disabled = cfg.locked;
+
+    if (holdNote) holdNote.classList.toggle("hidden", !cfg.hold);
+    if (submitBtn) submitBtn.disabled = cfg.hold;
+  },
+
   async resetForm() {
     this.syncUserHeaderDetails();
     const activeSection = (typeof AuthModule !== "undefined" && AuthModule.getActiveSection)
