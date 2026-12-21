@@ -111,8 +111,8 @@ const AppController = {
   },
 
   function showPasswordWarning(msg) {
-  const errEl = document.getElementById("pwd-error");
-  if (errEl) {
+    const errEl = document.getElementById("pwd-error");
+    if (errEl) {
     errEl.textContent = msg;
     errEl.classList.remove("hidden");
   }
