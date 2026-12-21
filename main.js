@@ -110,7 +110,7 @@ const AppController = {
     if (tab === "users") AuthModule.loadUsers();
   },
 
-  function showPasswordWarning(msg) {
+function showPasswordWarning(msg) {
     const errEl = document.getElementById("pwd-error");
     if (errEl) {
     errEl.textContent = msg;
