@@ -41,9 +41,34 @@
         <button type="button" class="tab-btn active" id="tab-input" data-tab="input">Input Laporan</button>
         <button type="button" class="tab-btn hidden" id="tab-hasil" data-tab="hasil">Hasil Laporan</button>
         <button type="button" class="tab-btn hidden" id="tab-template" data-tab="template">Template Checklist</button>
+        <button type="button" class="tab-btn" data-tab="ganti-password">Ganti Password</button>
         <button type="button" class="tab-btn hidden" id="tab-users" data-tab="users">Kelola User</button>
       </div>
 
+      <section id="view-ganti-password" class="tab-view hidden">
+        <div class="card">
+          <h2>Ganti Password</h2>
+          <form id="form-change-password" novalidate>
+            <div class="form-group">
+              <label for="pwd-old">Password Lama</label>
+              <input type="password" id="pwd-old" required>
+            </div>
+      <div class="form-group">
+        <label for="pwd-new">Password Baru</label>
+        <input type="password" id="pwd-new" minlength="6" required>
+      </div>
+      <div class="form-group">
+        <label for="pwd-confirm">Konfirmasi Password Baru</label>
+        <input type="password" id="pwd-confirm" minlength="6" required>
+      </div>
+      <div id="pwd-error" class="danger-note small-text hidden" role="alert"></div>
+      <div class="form-actions">
+        <button type="submit" id="btn-change-password" class="btn-primary">Simpan Password Baru</button>
+      </div>
+    </form>
+  </div>
+</section>
+      
       <!-- PANEL INPUT LAPORAN -->
       <section id="panel-input" class="card">
         <h3 id="form-title">Form Laporan</h3>
@@ -84,11 +109,7 @@
               <label for="inp-shift">Shift Kerja</label>
               <select id="inp-shift" required></select>
             </div>
-            <div class="form-group">
-            <label for="inp-shift">Shift Kerja</label>
-            <select id="inp-shift"></select>
-            </div>
-            <div id="wrap-fase-kerja" class="form-group hidden">
+            <div id="wrap-fase-kerja" class="form-group">
             <label for="inp-fase-kerja">Fase Kerja</label>
             <select id="inp-fase-kerja">
               <option value="ALL">Semua Fase</option>
@@ -97,8 +118,7 @@
               <option value="Ahir Shift">Ahir Shift</option>
             </select>
             </div>
-
-            <div id="wrap-jobdesk-rf" class="form-group hidden">
+            <div id="wrap-jobdesk-rf" class="form-group">
               <label for="inp-jobdesk-rf">Jobdesk / Posisi</label>
               <select id="inp-jobdesk-rf"></select>
             </div>
