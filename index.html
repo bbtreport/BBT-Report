@@ -6,47 +6,6 @@
   <title>Portal Laporan Ferry Terminal Department</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css?v=20261223">
-  <style>
-    .login-header {
-      text-align: center;
-      margin-bottom: 20px;
-    }
-
-    .login-header h1 {
-      margin: 0 0 8px;
-      text-align: center;
-    }
-
-    .login-header h1 span {
-      display: block;
-      font-size: 0.88em;
-      font-weight: 600;
-      margin-top: 4px;
-    }
-
-    .login-header .subtitle {
-      margin: 0;
-      text-align: center;
-    }
-
-    .login-box input,
-    .login-box input:focus,
-    .login-box input[type="password"] {
-      background-color: #0d1117;
-      color: #f0f6fc;
-      caret-color: var(--gold);
-      color-scheme: dark;
-    }
-
-    .login-box input:-webkit-autofill,
-    .login-box input:-webkit-autofill:hover,
-    .login-box input:-webkit-autofill:focus {
-      -webkit-text-fill-color: #f0f6fc;
-      -webkit-box-shadow: 0 0 0 1000px #161b22 inset;
-      box-shadow: 0 0 0 1000px #161b22 inset;
-      transition: background-color 9999s ease-in-out 0s;
-    }
-  </style>
 </head>
 <body>
   <section id="view-login" class="container">
@@ -123,15 +82,17 @@
               <select id="inp-periode"></select>
               <small id="periode-hold-note" class="text-muted small-text hidden">Periode Executive sedang di-hold sementara.</small>
             </div>
-
             <div class="form-group">
               <label for="inp-shift">Shift Kerja</label>
               <select id="inp-shift"></select>
             </div>
-
+            <div id="wrap-area-posisi" class="form-group hidden">
+              <label for="inp-area">Area / Posisi</label>
+              <select id="inp-area"></select>
+            </div>
           </div>
 
-          <div class="grid-3">
+          <div class="grid-2">
             <div class="form-group">
               <label for="inp-tanggal">Tanggal Laporan</label>
               <input type="date" id="inp-tanggal" readonly>
@@ -139,10 +100,6 @@
             <div class="form-group">
               <label for="inp-jam">Jam Input Laporan</label>
               <input type="text" id="inp-jam" readonly>
-            </div>
-            <div class="form-group">
-              <label for="inp-area">Area / Posisi</label>
-              <select id="inp-area"></select>
             </div>
           </div>
 
@@ -154,7 +111,7 @@
                   <th>Item Pemeriksaan</th>
                   <th>Point &amp; Jobdesk</th>
                   <th class="text-center">OK</th>
-                  <th class="text-center">NOK</th>
+                  <th class="text-center">NG</th>
                   <th class="text-center">N/A</th>
                   <th>Keterangan</th>
                 </tr>
@@ -283,11 +240,11 @@
           <div class="grid-3">
             <div class="form-group">
               <label for="tpl-tahap">Item Pemeriksaan</label>
-              <input type="text" id="tpl-tahap" placeholder="Contoh: Pemeriksaan Gate / Dokumen">
+              <input type="text" id="tpl-tahap" placeholder="Contoh: Pemeriksaan Bagasi / Dokumen">
             </div>
             <div class="form-group">
-              <label for="tpl-jobdesk">Jobdesk / Posisi</label>
-              <input type="text" id="tpl-jobdesk" placeholder="Contoh: Manifest, Bagasi">
+              <label for="tpl-jobdesk">Jobdesk / Area Posisi</label>
+              <input type="text" id="tpl-jobdesk" placeholder="Contoh: Baggage, Manifest">
             </div>
             <div class="form-group">
               <label for="tpl-point">Point Pengecekan</label>
@@ -343,9 +300,11 @@
         </div>
       </section>
 
-      <!-- MANAJEMEN USER -->
+      <!-- MANAJEMEN USER (KHUSUS ADMIN WEB ALL) -->
       <section id="panel-users" class="card hidden">
         <h2>Manajemen User</h2>
+        <p class="text-muted small-text">Fitur ini hanya dapat diakses oleh Admin Web (section ALL).</p>
+
         <form id="form-add-user" class="form-divider">
           <div class="grid-4">
             <div class="form-group">
@@ -368,6 +327,7 @@
                 <option value="Operasional">Operasional</option>
                 <option value="Domestik">Domestik</option>
                 <option value="Admin">Admin</option>
+                <option value="ALL">ALL (Admin Web)</option>
               </select>
             </div>
           </div>
