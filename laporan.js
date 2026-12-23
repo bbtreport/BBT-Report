@@ -153,6 +153,9 @@ const LaporanModule = {
     const wrapArea = document.getElementById("wrap-area-posisi");
     const areaSelect = document.getElementById("inp-area");
     if (!areaSelect) return;
+    
+    const wrapArea = areaSelect.closest(".form-group");
+    if (wrapArea) wrapArea.classList.toggle("hidden", r !== "rank_and_file");
 
     const r = String(role || "").trim().toLowerCase();
     if (r !== "rank_and_file") {
