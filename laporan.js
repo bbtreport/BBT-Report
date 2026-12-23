@@ -4,39 +4,9 @@ const LaporanModule = {
   allTemplates: [],
   statusFilter: "ALL",
 
-  JOBDESK_BY_SECTION: {
-    Operasional: ["Manifest", "Bagasi"]
-  },
+  JOBDESK_BY_SECTION: {},
 
-  AREA_BY_SECTION_ROLE: {
-    VIP: {
-      rank_and_file: ["VIP Lounge", "Fast Track Gate"],
-      junior_supervisor: ["VIP Lounge"],
-      supervisor: ["VIP Terminal"],
-      executive: ["VIP Terminal"]
-    },
-    Ticketing: {
-      rank_and_file: ["Counter 1-4", "Emerald Desk"],
-      junior_supervisor: ["Ticketing Hall"],
-      supervisor: ["Ticketing Operations"],
-      executive: ["Ticketing Operations"]
-    },
-    Operasional: {
-      rank_and_file: ["Gate A", "Gate B", "Apron / Manifest"],
-      junior_supervisor: ["Terminal Gate"],
-      supervisor: ["Terminal Operations"],
-      executive: ["Terminal Operations"]
-    },
-    Domestik: {
-      rank_and_file: ["Domestik Counter", "Domestik Gate"],
-      junior_supervisor: ["Domestik Area"],
-      supervisor: ["Domestik Operations"],
-      executive: ["Domestik Operations"]
-    },
-    Admin: {
-      ALL: ["Back Office", "Reporting Desk"]
-    }
-  },
+  AREA_BY_SECTION_ROLE: {},
 
   showToast(message, type = "info") {
     let wrap = document.getElementById("toast-container");
@@ -180,21 +150,45 @@ const LaporanModule = {
   },
 
   populateAreaOptions(section, role) {
+    const wrapArea = document.getElementById("wrap-area-posisi");
     const areaSelect = document.getElementById("inp-area");
     if (!areaSelect) return;
 
-    const secMap = this.AREA_BY_SECTION_ROLE[section] || {};
-    const baseList = Array.isArray(secMap[role]) ? secMap[role] : (Array.isArray(secMap.ALL) ? secMap.ALL : []);
+    const r = String(role || "").trim().toLowerCase();
+    if (r !== "rank_and_file") {
+      if (wrapArea) wrapArea.classList.add("hidden");
+      areaSelect.innerHTML = `<option value="ALL">Semua Area / Posisi</option>`;
+      areaSelect.value = "ALL";
+      return;
+    }
+
+    if (wrapArea) wrapArea.classList.remove("hidden");
+
+    const prevVal = areaSelect.value || "ALL";
     const fromTemplates = (this.templateItems || [])
-      .filter(it => String(it.section || section).trim() === section)
+      .filter(it => {
+        const itSec = String(it.section || section).trim();
+        const itRole = String(it.jabatan || "ALL").trim().toLowerCase();
+        return itSec === section && (itRole === "all" || itRole === r);
+      })
       .map(it => String(it.jobdesk || "").trim())
       .filter(Boolean);
 
-    const list = Array.from(new Set([...baseList, ...fromTemplates]));
-    const finalList = list.length > 0 ? list : ["Area Utama"];
+    const uniqueAreas = Array.from(new Set(fromTemplates))
+      .sort((a, b) => a.localeCompare(b));
 
-    areaSelect.innerHTML = [      `<option value="ALL">Semua Area / Posisi</option>`,      ...finalList.map(a => `<option value="${a}">${a}</option>`)    ].join("");
-    areaSelect.value = "ALL";
+    if (uniqueAreas.length === 0) {
+      areaSelect.innerHTML = `<option value="ALL">Semua Area / Posisi</option>`;
+      areaSelect.value = "ALL";
+      return;
+    }
+
+    areaSelect.innerHTML = [
+      `<option value="ALL">Semua Area / Posisi</option>`,
+      ...uniqueAreas.map(a => `<option value="${a}">${a}</option>`)
+    ].join("");
+
+    areaSelect.value = uniqueAreas.includes(prevVal) ? prevVal : "ALL";
   },
 
   initFormDefaults() {
@@ -286,8 +280,9 @@ const LaporanModule = {
       if (itemSec !== section) return false;
       if (itemRole !== "all" && itemRole !== role) return false;
       if (role === "rank_and_file" && jobdeskFilter !== "all" && itemJobdesk && itemJobdesk !== jobdeskFilter) return false;
-      if (areaFilter !== "all" && itemJobdesk && !itemJobdesk.includes(areaFilter) && !areaFilter.includes(itemJobdesk)) return false;
-      return true;
+      if (areaFilter !== "all") {
+        if (itemJobdesk !== areaFilter) return false;
+      }
     });
 
     if (visibleItems.length === 0) {
