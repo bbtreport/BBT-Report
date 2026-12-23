@@ -2,11 +2,6 @@ const LaporanModule = {
   allReports: [],
   templateItems: [],
   allTemplates: [],
-  statusFilter: "ALL",
-
-  JOBDESK_BY_SECTION: {},
-
-  AREA_BY_SECTION_ROLE: {},
 
   showToast(message, type = "info") {
     let wrap = document.getElementById("toast-container");
@@ -28,9 +23,20 @@ const LaporanModule = {
     }, 2800);
   },
 
-  setStatusFilter(filterValue) {
-    this.statusFilter = filterValue || "ALL";
-    this.renderTable();
+  formatChecklistStatusLabel(status) {
+    const st = String(status || "-").trim().toUpperCase();
+    if (st === "NOK" || st === "NG") return "NG";
+    if (st === "OK") return "OK";
+    if (st === "N/A" || st === "NA") return "N/A";
+    return status || "-";
+  },
+
+  getChecklistStatusClass(status) {
+    const label = this.formatChecklistStatusLabel(status);
+    if (label === "OK") return "status-ok";
+    if (label === "NG") return "status-ng";
+    if (label === "N/A") return "status-na";
+    return "text-muted";
   },
 
   getCurrentTimeString() {
@@ -132,29 +138,12 @@ const LaporanModule = {
     if (submitBtn) submitBtn.disabled = cfg.hold;
   },
 
-  syncJobdeskControls(section) {
-    const role = AuthModule.getEffectiveReportRole();
-    const wrapJobdesk = document.getElementById("wrap-jobdesk-rf");
-    const selJobdesk = document.getElementById("inp-jobdesk-rf");
-    if (!wrapJobdesk || !selJobdesk) return;
-
-    const positions = role === "rank_and_file" ? (this.JOBDESK_BY_SECTION[section] || []) : [];
-    if (positions.length === 0) {
-      wrapJobdesk.classList.add("hidden");
-      selJobdesk.innerHTML = "";
-      return;
-    }
-
-    wrapJobdesk.classList.remove("hidden");
-    selJobdesk.innerHTML = [      `<option value="ALL">Semua Jobdesk / Posisi</option>`,      ...positions.map(pos => `<option value="${pos}">${pos}</option>`)    ].join("");
-  },
-
   populateAreaOptions(section, role) {
     const areaSelect = document.getElementById("inp-area");
     if (!areaSelect) return;
 
     const r = String(role || "").trim().toLowerCase();
-    const wrapArea = areaSelect.closest(".form-group");
+    const wrapArea = document.getElementById("wrap-area-posisi") || areaSelect.closest(".form-group");
     if (wrapArea) wrapArea.classList.toggle("hidden", r !== "rank_and_file");
 
     if (r !== "rank_and_file") {
@@ -163,18 +152,18 @@ const LaporanModule = {
       return;
     }
 
+    const secLower = String(section || "").trim().toLowerCase();
     const prevVal = areaSelect.value || "ALL";
     const fromTemplates = (this.templateItems || [])
       .filter(it => {
-        const itSec = String(it.section || section).trim();
+        const itSec = String(it.section || section).trim().toLowerCase();
         const itRole = String(it.jabatan || "ALL").trim().toLowerCase();
-        return itSec === section && (itRole === "all" || itRole === r);
+        return itSec === secLower && (itRole === "all" || itRole === r);
       })
       .map(it => String(it.jobdesk || "").trim())
       .filter(Boolean);
 
-    const uniqueAreas = Array.from(new Set(fromTemplates))
-      .sort((a, b) => a.localeCompare(b));
+    const uniqueAreas = Array.from(new Set(fromTemplates)).sort((a, b) => a.localeCompare(b));
 
     if (uniqueAreas.length === 0) {
       areaSelect.innerHTML = `<option value="ALL">Semua Area / Posisi</option>`;
@@ -189,7 +178,7 @@ const LaporanModule = {
 
     areaSelect.value = uniqueAreas.includes(prevVal) ? prevVal : "ALL";
   },
-  
+
   initFormDefaults() {
     this.resetForm();
   },
@@ -214,7 +203,6 @@ const LaporanModule = {
     this.lockDateTimeInputs();
     this.populateShifts();
     this.populateLevelLaporan(user);
-    this.syncJobdeskControls(activeSection);
     this.populatePeriodes();
 
     const periode = document.getElementById("inp-periode")?.value || "Harian";
@@ -268,10 +256,6 @@ const LaporanModule = {
       return;
     }
 
-    const jobdeskEl = document.getElementById("inp-jobdesk-rf");
-    const jobdeskFilter = (jobdeskEl && !jobdeskEl.closest(".hidden"))
-      ? String(jobdeskEl.value || "ALL").trim().toLowerCase()
-      : "all";
     const areaFilter = String(document.getElementById("inp-area")?.value || "ALL").trim().toLowerCase();
 
     const visibleItems = (this.templateItems || []).filter(it => {
@@ -281,7 +265,6 @@ const LaporanModule = {
 
       if (section && itemSec !== section) return false;
       if (itemRole !== "all" && itemRole !== role) return false;
-      if (role === "rank_and_file" && jobdeskFilter !== "all" && itemJobdesk && itemJobdesk !== jobdeskFilter) return false;
       if (role === "rank_and_file" && areaFilter !== "all" && itemJobdesk !== areaFilter) return false;
       return true;
     });
@@ -299,7 +282,7 @@ const LaporanModule = {
           <td><span class="pill-periode">${label}</span></td>
           <td>${it.point}${it.jobdesk ? `<div class="small-text text-muted">${it.jobdesk}</div>` : ""}</td>
           <td class="text-center"><input type="radio" name="${name}" value="OK"></td>
-          <td class="text-center"><input type="radio" name="${name}" value="NOK"></td>
+          <td class="text-center"><input type="radio" name="${name}" value="NG"></td>
           <td class="text-center"><input type="radio" name="${name}" value="N/A"></td>
           <td><input type="text" class="check-note-input" placeholder="Keterangan..."></td>
         </tr>
@@ -319,7 +302,7 @@ const LaporanModule = {
         tahap: row.dataset.tahap,
         point: row.dataset.point,
         jobdesk: row.dataset.jobdesk || "",
-        status: selected ? selected.value : "-",
+        status: selected ? this.formatChecklistStatusLabel(selected.value) : "-",
         keterangan: noteEl ? String(noteEl.value || "").trim() : ""
       };
     });
@@ -345,11 +328,7 @@ const LaporanModule = {
 
     const periode = document.getElementById("inp-periode")?.value || cfg.options[0];
     const jamInput = document.getElementById("inp-jam")?.value || this.getCurrentTimeString();
-    const areaPosisi = document.getElementById("inp-area")?.value || "ALL";
-    const jobdeskEl = document.getElementById("inp-jobdesk-rf");
-    const jobdesk = (jobdeskEl && !jobdeskEl.closest(".hidden") && jobdeskEl.value && jobdeskEl.value !== "ALL")
-      ? jobdeskEl.value
-      : "";
+    const areaPosisi = (role === "rank_and_file") ? (document.getElementById("inp-area")?.value || "ALL") : "-";
     const ringkasanAsli = document.getElementById("inp-ringkasan")?.value || "";
 
     const payload = {
@@ -357,18 +336,18 @@ const LaporanModule = {
       tanggalShift: document.getElementById("inp-tanggal")?.value || "",
       jamInput,
       areaPosisi,
-      jobdesk,
+      jobdesk: areaPosisi !== "ALL" && areaPosisi !== "-" ? areaPosisi : "",
       periode,
       shift: document.getElementById("inp-shift")?.value || "",
       section: AuthModule.getActiveSection(),
       pelapor: user.nama,
       pelaporRole: role,
-      ringkasan: `[${periode}] [Jam ${jamInput}] [Area: ${areaPosisi}]${jobdesk ? ` [Jobdesk: ${jobdesk}]` : ""} ${ringkasanAsli}`,
+      ringkasan: `[${periode}] [Jam ${jamInput}]${areaPosisi !== "-" ? ` [Area: ${areaPosisi}]` : ""} ${ringkasanAsli}`,
       kendala: document.getElementById("inp-kendala")?.value || "",
       dataKhusus: {
         Jabatan_Pelapor: `${AuthModule.getRoleLabel(role)} (${role})`,
         Area_Posisi: areaPosisi,
-        Jobdesk: jobdesk || "-",
+        Jobdesk: areaPosisi !== "ALL" && areaPosisi !== "-" ? areaPosisi : "-",
         Jam_Input: jamInput,
         Checklist_Items: this.collectChecklistItems()
       }
@@ -391,6 +370,17 @@ const LaporanModule = {
   populateUserFilterOptions() {
     const sel = document.getElementById("filter-user");
     if (!sel) return;
+    const user = AuthModule.currentUser || {};
+    const isRankAndFile = String(user.role || "").trim().toLowerCase() === "rank_and_file";
+
+    if (isRankAndFile) {
+      sel.innerHTML = `<option value="${user.nama}">${user.nama}</option>`;
+      sel.value = user.nama;
+      sel.disabled = true;
+      return;
+    }
+
+    sel.disabled = false;
     const prev = sel.value || "ALL";
     const names = Array.from(new Set(
       (this.allReports || []).map(r => String(r.pelapor || "").trim()).filter(Boolean)
@@ -406,7 +396,10 @@ const LaporanModule = {
     const mySection = String(user.section || "").trim().toLowerCase();
     const myName = String(user.nama || "").trim().toLowerCase();
 
-    const filterSec = String(document.getElementById("filter-section")?.value || "ALL").trim().toLowerCase();
+    const isManager = myRole === "manager";
+    const isRankAndFile = myRole === "rank_and_file";
+    const filterSecRaw = String(document.getElementById("filter-section")?.value || "ALL").trim().toLowerCase();
+    const filterSec = isManager ? filterSecRaw : mySection;
     const filterUser = String(document.getElementById("filter-user")?.value || "ALL").trim().toLowerCase();
     const filterDate = String(document.getElementById("filter-tanggal")?.value || "").trim();
     const filterVerif = String(document.getElementById("filter-verifikasi")?.value || "ALL").trim();
@@ -415,26 +408,27 @@ const LaporanModule = {
       .filter(item => {
         const rowSection = String(item.section || "").trim().toLowerCase();
         const rowPelapor = String(item.pelapor || "").trim().toLowerCase();
-        const rowRole = String(item.pelaporRole || "").trim().toLowerCase();
+        const rowRole = String(item.pelaporRole || "rank_and_file").trim().toLowerCase();
         const rowDate = this.formatTanggalLaporan(item.tanggalShift);
         const isVerified = String(item.status || "").toLowerCase().includes("terverifikasi");
+        const sameSection = (mySection === "all" || rowSection === mySection);
 
-        const sameSection = (mySection === "all" || mySection === "admin" || rowSection === mySection);
         let allowed = false;
-
         if (myRole === "manager") {
-          allowed = (rowRole === "supervisor" || rowRole === "executive" || rowRole === "");
+          allowed = true;
         } else if (myRole === "executive") {
-          allowed = sameSection || rowRole === "supervisor" || rowRole === "junior_supervisor";
-        } else if (myRole === "supervisor" || myRole === "junior_supervisor") {
-          allowed = sameSection || rowPelapor === myName;
+          allowed = sameSection;
+        } else if (myRole === "supervisor") {
+          allowed = sameSection && ["rank_and_file", "junior_supervisor", "supervisor"].includes(rowRole);
+        } else if (myRole === "junior_supervisor") {
+          allowed = sameSection && ["rank_and_file", "junior_supervisor"].includes(rowRole);
         } else {
-          allowed = (rowPelapor === myName) || sameSection;
+          allowed = (rowPelapor === myName && rowSection === mySection);
         }
 
         if (!allowed) return false;
         if (filterSec !== "all" && rowSection !== filterSec) return false;
-        if (filterUser !== "all" && rowPelapor !== filterUser) return false;
+        if (!isRankAndFile && filterUser !== "all" && rowPelapor !== filterUser) return false;
         if (filterDate && rowDate !== filterDate) return false;
         if (filterVerif === "VERIFIED" && !isVerified) return false;
         if (filterVerif === "UNVERIFIED" && isVerified) return false;
@@ -447,8 +441,17 @@ const LaporanModule = {
     const tbody = document.getElementById("tbody-laporan");
     if (tbody) tbody.innerHTML = `<tr><td colspan="6">Memuat data laporan...</td></tr>`;
 
+    const user = AuthModule.currentUser;
+    const filterSection = document.getElementById("filter-section");
+    if (filterSection && user) {
+      const isManager = String(user.role || "").trim().toLowerCase() === "manager";
+      filterSection.disabled = !isManager;
+      if (!isManager && user.section) {
+        filterSection.value = user.section;
+      }
+    }
+
     try {
-      const user = AuthModule.currentUser;
       const result = await callApi({
         action: "getLaporan",
         section: user.section,
@@ -491,14 +494,18 @@ const LaporanModule = {
               </tr>
             </thead>
             <tbody>
-              ${r.checklistItems.map(it => `
-                <tr>
-                  <td><span class="pill-periode">${it.tahap || "Item Pemeriksaan"}</span></td>
-                  <td>${it.point || "-"}${it.jobdesk ? `<div class="small-text text-muted">${it.jobdesk}</div>` : ""}</td>
-                  <td class="text-center"><strong>${it.status || "-"}</strong></td>
-                  <td>${it.keterangan || "-"}</td>
-                </tr>
-              `).join("")}
+              ${r.checklistItems.map(it => {
+                const stLabel = this.formatChecklistStatusLabel(it.status);
+                const stClass = this.getChecklistStatusClass(it.status);
+                return `
+                  <tr>
+                    <td><span class="pill-periode">${it.tahap || "Item Pemeriksaan"}</span></td>
+                    <td>${it.point || "-"}${it.jobdesk ? `<div class="small-text text-muted">${it.jobdesk}</div>` : ""}</td>
+                    <td class="text-center"><strong class="${stClass}">${stLabel}</strong></td>
+                    <td>${it.keterangan || "-"}</td>
+                  </tr>
+                `;
+              }).join("")}
             </tbody>
           </table>
         </div>
@@ -550,14 +557,27 @@ const LaporanModule = {
       const canValidate = AuthModule.canValidateReport(r);
       const tanggalTampil = this.formatTanggalLaporan(r.tanggalShift);
       const items = Array.isArray(r.checklistItems) ? r.checklistItems : [];
-      const ok = items.filter(i => String(i.status).toUpperCase() === "OK").length;
-      const nok = items.filter(i => String(i.status).toUpperCase() === "NOK").length;
+
+      const ok = items.filter(i => this.formatChecklistStatusLabel(i.status) === "OK").length;
+      const ng = items.filter(i => this.formatChecklistStatusLabel(i.status) === "NG").length;
+      const na = items.filter(i => this.formatChecklistStatusLabel(i.status) === "N/A").length;
+
+      const summaryHtml = items.length > 0
+        ? `<div class="checklist-summary-box">
+             <span class="summary-counts">
+               ${items.length} poin ·
+               <strong class="status-ok">OK: ${ok}</strong> ·
+               <strong class="status-ng">NG: ${ng}</strong> ·
+               <strong class="status-na">N/A: ${na}</strong>
+             </span>
+           </div>`
+        : (r.detailKhusus || "Tanpa checklist");
 
       return `
         <tr class="clickable-row" onclick="LaporanModule.openReportDetail('${r.id}')">
           <td><span class="pill-periode">${r.periode || "Harian"}</span> <strong>${tanggalTampil}</strong><div class="small-text text-muted">${r.shift || "-"}</div></td>
           <td><strong>[${r.section}] ${r.pelapor}</strong><div class="small-text text-muted">Area: ${r.areaPosisi || "-"}</div></td>
-          <td>${items.length > 0 ? `${items.length} poin · OK: ${ok} · NOK: ${nok}` : (r.detailKhusus || "Tanpa checklist")}</td>
+          <td>${summaryHtml}</td>
           <td><div>${r.ringkasan || "-"}</div><div class="danger-note small-text">Kendala: ${r.kendala || "-"}</div></td>
           <td class="${isVerified ? "badge-ok" : "badge-wait"}">${r.status || "-"}</td>
           <td onclick="event.stopPropagation()">
