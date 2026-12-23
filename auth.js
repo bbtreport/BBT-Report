@@ -30,80 +30,70 @@ const AuthModule = {
     return map[role] || role;
   },
 
-  canSwitchSpvJrLevel() {
-    if (!this.currentUser) return false;
-    const role = String(this.currentUser.role).trim();
-    return role === "supervisor" || role === "junior_supervisor";
-  },
-
-  getEffectiveReportRole() {
-    if (!this.currentUser) return "rank_and_file";
-    const defaultRole = String(this.currentUser.role).trim();
-    const levelEl = document.getElementById("inp-level-laporan");
-    if (this.canSwitchSpvJrLevel() && levelEl && levelEl.value) {
-      return String(levelEl.value).trim();
-    }
-    return defaultRole;
-  },
-
-  canViewReports() {
-    if (!this.currentUser) return false;
-    return this.REPORT_VIEWER_ROLES.includes(String(this.currentUser.role).trim());
-  },
-
-  canExportReports() {
-    return this.canViewReports();
-  },
-
-  canManageUsers() {
-    if (!this.currentUser) return false;
-    const role = String(this.currentUser.role).trim();
-    return this.USER_MANAGER_ROLES.includes(role) || this.isCrossSectionUser();
-  },
-
   isCrossSectionUser() {
     if (!this.currentUser) return false;
-    const role = String(this.currentUser.role).trim();
-    const sec = String(this.currentUser.section).trim();
-    return role === "manager" || sec === "Admin" || sec === "ALL";
+    const role = String(this.currentUser.role || "").trim().toLowerCase();
+    const sec = String(this.currentUser.section || "").trim().toUpperCase();
+    return role === "manager" || sec === "ADMIN" || sec === "ALL";
+  },
+
+  canEditTemplates() {
+    if (!this.currentUser) return false;
+    const role = String(this.currentUser.role || "").trim().toLowerCase();
+    const sec = String(this.currentUser.section || "").trim().toUpperCase();
+    return role === "manager" || sec === "ALL";
   },
 
   getActiveSection() {
     if (!this.currentUser) return "Admin";
-    return String(this.currentUser.section).trim() === "ALL" ? "Admin" : String(this.currentUser.section).trim();
+    return String(this.currentUser.section).trim().toUpperCase() === "ALL"
+      ? "Admin"
+      : String(this.currentUser.section).trim();
+  },
+
+  getEffectiveReportRole() {
+    if (!this.currentUser) return "rank_and_file";
+    return String(this.currentUser.role || "rank_and_file").trim().toLowerCase();
+  },
+
+  canViewReports() {
+    if (!this.currentUser) return false;
+    return this.REPORT_VIEWER_ROLES.includes(String(this.currentUser.role).trim().toLowerCase());
+  },
+
+  canManageUsers() {
+    if (!this.currentUser) return false;
+    const role = String(this.currentUser.role).trim().toLowerCase();
+    return this.USER_MANAGER_ROLES.includes(role) || this.isCrossSectionUser();
   },
 
   canValidateReport(report) {
     if (!this.currentUser || !report) return false;
-
-    const myRole = String(this.currentUser.role || "").trim();
+    const myRole = String(this.currentUser.role || "").trim().toLowerCase();
     const mySection = String(this.currentUser.section || "").trim();
-    const targetRole = String(report.pelaporRole || "rank_and_file").trim();
+    const targetRole = String(report.pelaporRole || "rank_and_file").trim().toLowerCase();
     const targetSection = String(report.section || "").trim();
-
     const sameSection = (mySection === "ALL" || mySection === "Admin" || mySection === targetSection);
 
     if (myRole === "manager") {
-      return targetRole === "executive" || targetRole === "supervisor" || targetRole === "junior_supervisor";
+      return targetRole === "executive" || targetRole === "supervisor";
     }
-
     if (myRole === "executive") {
-      return sameSection && (targetRole === "supervisor" || targetRole === "junior_supervisor" || targetRole === "rank_and_file");
+      return sameSection && (targetRole === "supervisor" || targetRole === "junior_supervisor");
     }
-
     if (myRole === "supervisor") {
       return sameSection && (targetRole === "junior_supervisor" || targetRole === "rank_and_file");
     }
-
     if (myRole === "junior_supervisor") {
       return sameSection && targetRole === "rank_and_file";
     }
-
     return false;
   },
-  
+
   applyPermissionsToUI() {
     const user = this.currentUser;
+    if (!user) return;
+
     const userInfoEl = document.getElementById("user-info");
     if (userInfoEl) {
       userInfoEl.innerHTML =
@@ -111,108 +101,64 @@ const AuthModule = {
     }
 
     const tabHasil = document.getElementById("tab-hasil");
-    const execKpi = document.getElementById("executive-kpi");
-    const btnExport = document.getElementById("btn-export");
+    if (tabHasil) tabHasil.classList.toggle("hidden", !this.canViewReports());
+
     const filterSection = document.getElementById("filter-section");
-
-    if (this.canViewReports()) {
-      if (tabHasil) tabHasil.classList.remove("hidden");
-      if (execKpi) execKpi.classList.remove("hidden");
-
-      if (btnExport) {
-        btnExport.classList.toggle("hidden", !this.canExportReports());
-      }
-
-      if (filterSection) {
-        filterSection.classList.toggle("hidden", !this.isCrossSectionUser());
-      }
-    } else {
-      if (tabHasil) tabHasil.classList.add("hidden");
-      if (execKpi) execKpi.classList.add("hidden");
-      if (btnExport) btnExport.classList.add("hidden");
-    }
+    if (filterSection) filterSection.classList.remove("hidden");
 
     const tabUsers = document.getElementById("tab-users");
+    if (tabUsers) tabUsers.classList.toggle("hidden", !this.canManageUsers());
+
+    // Template checklist hanya boleh dikelola oleh Manager atau Admin Web (ALL)
     const tabTemplate = document.getElementById("tab-template");
+    if (tabTemplate) tabTemplate.classList.toggle("hidden", !this.canEditTemplates());
 
-    if (this.canManageUsers()) {
-      if (tabUsers) tabUsers.classList.remove("hidden");
-      if (tabTemplate) tabTemplate.classList.remove("hidden");
-
-      const secSelect = document.getElementById("new-section");
-      const tplSecSelect = document.getElementById("tpl-section");
-      const tplFilterSecSelect = document.getElementById("tpl-filter-section");
-
-      if (!this.isCrossSectionUser()) {
-        if (secSelect) {
-          secSelect.value = user.section;
-          secSelect.disabled = true;
-        }
-        if (tplSecSelect) {
-          tplSecSelect.value = user.section;
-          tplSecSelect.disabled = true;
-        }
-        if (tplFilterSecSelect) {
-          tplFilterSecSelect.value = user.section;
-          tplFilterSecSelect.disabled = true;
-        }
-      } else {
-        if (secSelect) secSelect.disabled = false;
-        if (tplSecSelect) tplSecSelect.disabled = false;
-        if (tplFilterSecSelect) tplFilterSecSelect.disabled = false;
-      }
-    } else {
-      if (tabUsers) tabUsers.classList.add("hidden");
-      if (tabTemplate) tabTemplate.classList.add("hidden");
-    }
+    const tabPwd = document.getElementById("tab-ganti-password");
+    if (tabPwd) tabPwd.classList.remove("hidden");
   },
 
-async handleLogin(e) {
-  if (e && typeof e.preventDefault === "function") e.preventDefault();
+  async handleLogin(e) {
+    e.preventDefault();
+    const btn = document.getElementById("btn-login");
+    const msg = document.getElementById("login-msg") || document.getElementById("login-error");
+    const userEl = document.getElementById("login-user") || document.getElementById("login-username");
+    const passEl = document.getElementById("login-pass") || document.getElementById("login-password");
 
-  const userEl = document.getElementById("login-username") || document.getElementById("username");
-  const passEl = document.getElementById("login-password") || document.getElementById("password");
-  const errEl  = document.getElementById("login-error");
-
-  const showErr = (msg) => {
-    if (errEl) {
-      errEl.textContent = msg;
-      errEl.classList.remove("hidden");
-    } else {
-      alert(msg);
+    if (btn) {
+      btn.disabled = true;
+      btn.innerText = "Memeriksa...";
     }
-  };
-
-  if (errEl) {
-    errEl.textContent = "";
-    errEl.classList.add("hidden");
-  }
-
-  const username = String(userEl?.value || "").trim();
-  const password = String(passEl?.value || "").trim();
-
-  if (!username || !password) {
-    showErr("Username dan password wajib diisi.");
-    return;
-  }
-
-  try {
-    const res = await callApi({ action: "login", username, password });
-    if (!res || res.status !== "success" || !res.user) {
-      showErr(res?.message || "Username atau password salah!");
-      return;
+    if (msg) {
+      msg.innerText = "";
+      msg.classList.add("hidden");
     }
 
-    this.currentUser = res.user;
-    if (typeof this.saveSession === "function") this.saveSession(res.user);
-    if (typeof AppController !== "undefined" && typeof AppController.showApp === "function") {
-      AppController.showApp();
-    }
-  } catch (err) {
-    showErr("Gagal menghubungi server login. Cek koneksi atau deployment.");
-  }
-},
+    try {
+      const data = await callApi({
+        action: "login",
+        username: String(userEl?.value || "").trim(),
+        password: String(passEl?.value || "").trim()
+      });
 
+      if (data && data.status === "success") {
+        this.saveSession(data.user);
+        AppController.showApp();
+      } else if (msg) {
+        msg.innerText = (data && data.message) ? data.message : "Username atau password salah.";
+        msg.classList.remove("hidden");
+      }
+    } catch (err) {
+      if (msg) {
+        msg.innerText = "Gagal terhubung ke server.";
+        msg.classList.remove("hidden");
+      }
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerText = "Masuk";
+      }
+    }
+  },
 
   async handleAddUser(e) {
     e.preventDefault();
@@ -238,9 +184,6 @@ async handleLogin(e) {
       alert(data.message);
       if (data && data.status === "success") {
         document.getElementById("form-add-user").reset();
-        if (!this.isCrossSectionUser()) {
-          document.getElementById("new-section").value = this.currentUser.section;
-        }
         this.loadUsers();
       }
     } catch (err) {
@@ -265,7 +208,7 @@ async handleLogin(e) {
       });
 
       if (data && data.status === "success" && tbody) {
-        tbody.innerHTML = data.users.map(u => `
+        tbody.innerHTML = (data.users || []).map(u => `
           <tr>
             <td>${u.nama}</td>
             <td><code>${u.username}</code></td>
