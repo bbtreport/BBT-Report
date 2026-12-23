@@ -48,10 +48,7 @@ const AppController = {
       LaporanModule.loadChecklistTemplate(AuthModule.getActiveSection(), e.target.value, role);
     });
 
-    ["inp-jobdesk-rf", "inp-area"].forEach(id => {
-      this.bindSafe(id, "change", () => LaporanModule.renderChecklistBySelection());
-    });
-
+    this.bindSafe("inp-area", "change", () => LaporanModule.renderChecklistBySelection());
     this.bindSafe("btn-reset-form", "click", () => LaporanModule.resetForm());
     this.bindSafe("form-laporan", "submit", (e) => LaporanModule.handleSubmit(e));
 
@@ -168,7 +165,9 @@ const AppController = {
   switchTab(tab) {
     if (tab === "hasil" && !AuthModule.canViewReports()) return alert("Akses Ditolak!");
     if (tab === "template" && !AuthModule.canEditTemplates()) return alert("Akses Ditolak!");
-    if (tab === "users" && !AuthModule.canManageUsers()) return alert("Akses Ditolak!");
+    if (tab === "users" && !AuthModule.canManageUsers()) {
+      return alert("Akses Ditolak! Fitur Manajemen User hanya untuk Admin Web (ALL).");
+    }
 
     this.toggleEl("tab-input", "active", tab === "input");
     this.toggleEl("tab-hasil", "active", tab === "hasil");
@@ -182,7 +181,10 @@ const AppController = {
     this.toggleEl("panel-users", "hidden", tab !== "users");
     this.toggleEl("panel-ganti-password", "hidden", tab !== "ganti-password");
 
-    if (tab === "hasil") LaporanModule.loadReports();
+    if (tab === "hasil") {
+      AuthModule.applyPermissionsToUI();
+      LaporanModule.loadReports();
+    }
     if (tab === "template") {
       LaporanModule.syncTemplatePermissionsUI();
       LaporanModule.loadTemplateList();
