@@ -1,7 +1,6 @@
 const AuthModule = {
   currentUser: null,
   REPORT_VIEWER_ROLES: ["rank_and_file", "junior_supervisor", "supervisor", "executive", "manager"],
-  USER_MANAGER_ROLES: ["supervisor", "executive", "manager"],
 
   getSavedSession() {
     const raw = localStorage.getItem(APP_CONFIG.SESSION_KEY);
@@ -30,11 +29,16 @@ const AuthModule = {
     return map[role] || role;
   },
 
+  isSuperAdmin() {
+    if (!this.currentUser) return false;
+    return String(this.currentUser.section || "").trim().toUpperCase() === "ALL";
+  },
+
   isCrossSectionUser() {
     if (!this.currentUser) return false;
     const role = String(this.currentUser.role || "").trim().toLowerCase();
     const sec = String(this.currentUser.section || "").trim().toUpperCase();
-    return role === "manager" || sec === "ADMIN" || sec === "ALL";
+    return role === "manager" || sec === "ALL";
   },
 
   canEditTemplates() {
@@ -42,6 +46,10 @@ const AuthModule = {
     const role = String(this.currentUser.role || "").trim().toLowerCase();
     const sec = String(this.currentUser.section || "").trim().toUpperCase();
     return role === "manager" || sec === "ALL";
+  },
+
+  canManageUsers() {
+    return this.isSuperAdmin();
   },
 
   getActiveSection() {
@@ -61,19 +69,13 @@ const AuthModule = {
     return this.REPORT_VIEWER_ROLES.includes(String(this.currentUser.role).trim().toLowerCase());
   },
 
-  canManageUsers() {
-    if (!this.currentUser) return false;
-    const role = String(this.currentUser.role).trim().toLowerCase();
-    return this.USER_MANAGER_ROLES.includes(role) || this.isCrossSectionUser();
-  },
-
   canValidateReport(report) {
     if (!this.currentUser || !report) return false;
     const myRole = String(this.currentUser.role || "").trim().toLowerCase();
     const mySection = String(this.currentUser.section || "").trim();
     const targetRole = String(report.pelaporRole || "rank_and_file").trim().toLowerCase();
     const targetSection = String(report.section || "").trim();
-    const sameSection = (mySection === "ALL" || mySection === "Admin" || mySection === targetSection);
+    const sameSection = (mySection.toUpperCase() === "ALL" || mySection.toLowerCase() === targetSection.toLowerCase());
 
     if (myRole === "manager") {
       return targetRole === "executive" || targetRole === "supervisor";
@@ -104,12 +106,32 @@ const AuthModule = {
     if (tabHasil) tabHasil.classList.toggle("hidden", !this.canViewReports());
 
     const filterSection = document.getElementById("filter-section");
-    if (filterSection) filterSection.classList.remove("hidden");
+    if (filterSection) {
+      const role = String(user.role || "").trim().toLowerCase();
+      const canFilterSection = role === "manager";
+
+      if (canFilterSection) {
+        filterSection.disabled = false;
+        filterSection.classList.remove("hidden");
+      } else {
+        const hasOption = Array.from(filterSection.options).some(
+          opt => String(opt.value).trim().toLowerCase() === String(user.section || "").trim().toLowerCase()
+        );
+        if (!hasOption && user.section) {
+          const opt = document.createElement("option");
+          opt.value = user.section;
+          opt.textContent = user.section;
+          filterSection.appendChild(opt);
+        }
+        filterSection.value = user.section;
+        filterSection.disabled = true;
+        filterSection.classList.remove("hidden");
+      }
+    }
 
     const tabUsers = document.getElementById("tab-users");
     if (tabUsers) tabUsers.classList.toggle("hidden", !this.canManageUsers());
 
-    // Template checklist hanya boleh dikelola oleh Manager atau Admin Web (ALL)
     const tabTemplate = document.getElementById("tab-template");
     if (tabTemplate) tabTemplate.classList.toggle("hidden", !this.canEditTemplates());
 
@@ -120,9 +142,9 @@ const AuthModule = {
   async handleLogin(e) {
     e.preventDefault();
     const btn = document.getElementById("btn-login");
-    const msg = document.getElementById("login-msg") || document.getElementById("login-error");
-    const userEl = document.getElementById("login-user") || document.getElementById("login-username");
-    const passEl = document.getElementById("login-pass") || document.getElementById("login-password");
+    const msg = document.getElementById("login-error");
+    const userEl = document.getElementById("login-username");
+    const passEl = document.getElementById("login-password");
 
     if (btn) {
       btn.disabled = true;
@@ -162,6 +184,11 @@ const AuthModule = {
 
   async handleAddUser(e) {
     e.preventDefault();
+    if (!this.canManageUsers()) {
+      alert("Akses Ditolak! Fitur Manajemen User hanya untuk Admin Web (ALL).");
+      return;
+    }
+
     const btn = document.getElementById("btn-add-user");
     if (btn) {
       btn.disabled = true;
@@ -198,6 +225,11 @@ const AuthModule = {
 
   async loadUsers() {
     const tbody = document.getElementById("tbody-users");
+    if (!this.canManageUsers()) {
+      if (tbody) tbody.innerHTML = `<tr><td colspan="5" class="danger-note">Akses ditolak.</td></tr>`;
+      return;
+    }
+
     if (tbody) tbody.innerHTML = `<tr><td colspan="5">Memuat daftar user...</td></tr>`;
 
     try {
@@ -228,6 +260,7 @@ const AuthModule = {
   },
 
   async deleteUser(targetUsername) {
+    if (!this.canManageUsers()) return;
     if (!confirm(`Yakin ingin menghapus akun "${targetUsername}"?`)) return;
     try {
       const data = await callApi({
