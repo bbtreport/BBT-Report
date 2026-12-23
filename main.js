@@ -6,7 +6,8 @@ const AppController = {
       AuthModule.currentUser = saved;
       this.showApp();
     } else {
-      LaporanModule.initFormDefaults();
+      LaporanModule.populateShifts();
+      LaporanModule.lockDateTimeInputs();
     }
   },
 
@@ -43,18 +44,12 @@ const AppController = {
     });
 
     this.bindSafe("inp-periode", "change", (e) => {
-      const role = AuthModule.currentUser?.role || "rank_and_file";
+      const role = AuthModule.getEffectiveReportRole();
       LaporanModule.loadChecklistTemplate(AuthModule.getActiveSection(), e.target.value, role);
     });
 
-    this.bindSafe("inp-shift", "change", () => {
-      LaporanModule.renderChecklistBySelection();
-    });
-
     ["inp-jobdesk-rf", "inp-area"].forEach(id => {
-      this.bindSafe(id, "change", () => {
-        LaporanModule.renderChecklistBySelection();
-      });
+      this.bindSafe(id, "change", () => LaporanModule.renderChecklistBySelection());
     });
 
     this.bindSafe("btn-reset-form", "click", () => LaporanModule.resetForm());
@@ -156,19 +151,14 @@ const AppController = {
     }
   },
 
-    showApp() {
+  showApp() {
     document.getElementById("view-login")?.classList.add("hidden");
     document.getElementById("view-app")?.classList.remove("hidden");
 
     AuthModule.applyPermissionsToUI();
-    if (typeof LaporanModule.syncUserHeaderDetails === "function") {
-      LaporanModule.syncUserHeaderDetails();
-    }
-
-    this.switchTab("input");
     LaporanModule.initFormDefaults();
+    this.switchTab("input");
   },
-
 
   toggleEl(id, className, force) {
     const el = document.getElementById(id);
@@ -177,6 +167,7 @@ const AppController = {
 
   switchTab(tab) {
     if (tab === "hasil" && !AuthModule.canViewReports()) return alert("Akses Ditolak!");
+    if (tab === "template" && !AuthModule.canEditTemplates()) return alert("Akses Ditolak!");
     if (tab === "users" && !AuthModule.canManageUsers()) return alert("Akses Ditolak!");
 
     this.toggleEl("tab-input", "active", tab === "input");
