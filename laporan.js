@@ -259,33 +259,35 @@ const LaporanModule = {
     const tbody = document.getElementById("tbody-checklist-form");
     if (!tbody) return;
 
-    const role = AuthModule.getEffectiveReportRole();
-    const section = AuthModule.getActiveSection();
-    const periode = document.getElementById("inp-periode")?.value || "Harian";
+    const role = String(AuthModule.getEffectiveReportRole() || "rank_and_file").trim().toLowerCase();
+    const section = String(AuthModule.getActiveSection() || "").trim().toLowerCase();
+    const periode = String(document.getElementById("inp-periode")?.value || "Harian").trim().toLowerCase();
 
     if (this.isChecklistHiddenForSelection(role, periode)) {
       tbody.innerHTML = "";
       return;
     }
 
-    const jobdeskFilter = String(document.getElementById("inp-jobdesk-rf")?.value || "ALL").trim().toLowerCase();
+    const jobdeskEl = document.getElementById("inp-jobdesk-rf");
+    const jobdeskFilter = (jobdeskEl && !jobdeskEl.closest(".hidden"))
+      ? String(jobdeskEl.value || "ALL").trim().toLowerCase()
+      : "all";
     const areaFilter = String(document.getElementById("inp-area")?.value || "ALL").trim().toLowerCase();
 
-    const visibleItems = this.templateItems.filter(it => {
-      const itemSec = String(it.section || section).trim();
+    const visibleItems = (this.templateItems || []).filter(it => {
+      const itemSec = String(it.section || AuthModule.getActiveSection() || "").trim().toLowerCase();
       const itemRole = String(it.jabatan || "ALL").trim().toLowerCase();
       const itemJobdesk = String(it.jobdesk || "").trim().toLowerCase();
 
-      if (itemSec !== section) return false;
+      if (section && itemSec !== section) return false;
       if (itemRole !== "all" && itemRole !== role) return false;
       if (role === "rank_and_file" && jobdeskFilter !== "all" && itemJobdesk && itemJobdesk !== jobdeskFilter) return false;
-      if (areaFilter !== "all") {
-        if (itemJobdesk !== areaFilter) return false;
-      }
+      if (role === "rank_and_file" && areaFilter !== "all" && itemJobdesk !== areaFilter) return false;
+      return true;
     });
 
     if (visibleItems.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="6" class="text-muted">Belum ada template checklist untuk Jobdesk/Posisi &amp; Jabatan ini.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="6" class="text-muted">Checklist tidak cocok dengan filter Section/Role/Area saat ini.</td></tr>`;
       return;
     }
 
