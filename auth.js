@@ -1,6 +1,19 @@
 const AuthModule = {
   currentUser: null,
-  REPORT_VIEWER_ROLES: ["rank_and_file", "junior_supervisor", "supervisor", "executive", "manager"],
+  REPORT_VIEWER_ROLES: [
+    "rank_and_file",
+    "junior_supervisor",
+    "supervisor",
+    "executive",
+    "manager",
+    "port_expert"
+  ],
+
+  CROSS_SECTION_VERIFIERS: [
+    { verifierRole: "executive", verifierSection: "vip", targetRole: "port_expert", targetSections: ["*"] },
+    { verifierRole: "executive", verifierSection: "vip", targetRole: "supervisor", targetSections: ["domestic port & marina", "domestik", "domestic"] },
+    { verifierRole: "executive", verifierSection: "operasional", targetRole: "supervisor", targetSections: ["greeter"] }
+  ],
 
   getSavedSession() {
     const raw = localStorage.getItem(APP_CONFIG.SESSION_KEY);
@@ -24,7 +37,8 @@ const AuthModule = {
       junior_supervisor: "Junior Supervisor",
       supervisor: "Supervisor",
       executive: "Executive",
-      manager: "Manager"
+      manager: "Manager",
+      port_expert: "Port Expert"
     };
     return map[role] || role;
   },
@@ -69,6 +83,21 @@ const AuthModule = {
     return this.REPORT_VIEWER_ROLES.includes(String(this.currentUser.role).trim().toLowerCase());
   },
 
+  canCrossVerifyReport(targetRole, targetSection) {
+    if (!this.currentUser) return false;
+    const myRole = String(this.currentUser.role || "").trim().toLowerCase();
+    const mySection = String(this.currentUser.section || "").trim().toLowerCase();
+    const tRole = String(targetRole || "").trim().toLowerCase();
+    const tSec = String(targetSection || "").trim().toLowerCase();
+
+    return this.CROSS_SECTION_VERIFIERS.some(rule => {
+      if (rule.verifierRole !== myRole || rule.verifierSection !== mySection) return false;
+      if (rule.targetRole !== tRole) return false;
+      if (rule.targetSections.includes("*")) return true;
+      return rule.targetSections.includes(tSec);
+    });
+  },
+
   canValidateReport(report) {
     if (!this.currentUser || !report) return false;
     const myRole = String(this.currentUser.role || "").trim().toLowerCase();
@@ -81,6 +110,7 @@ const AuthModule = {
       return targetRole === "executive" || targetRole === "supervisor";
     }
     if (myRole === "executive") {
+      if (this.canCrossVerifyReport(targetRole, targetSection)) return true;
       return sameSection && (targetRole === "supervisor" || targetRole === "junior_supervisor");
     }
     if (myRole === "supervisor") {
