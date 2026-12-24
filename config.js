@@ -7,13 +7,15 @@ const APP_CONFIG = {
     "Full Day (07:00 - 19:00)",
     "Office Hour (08:00 - 17:00)"
   ],
-  PERIODES: ["Harian", "Mingguan", "Bulanan"],
+  PERIODES: ["Harian", "Mingguan", "Bulanan", "Tahunan"],
   SECTION_PERIODES: {
-    VIP: ["Harian", "Mingguan", "Bulanan"],
-    Ticketing: ["Harian", "Mingguan", "Bulanan"],
-    Operasional: ["Harian", "Mingguan", "Bulanan"],
-    Domestik: ["Harian", "Mingguan", "Bulanan"],
-    Admin: ["Harian", "Mingguan", "Bulanan"]
+    VIP: ["Harian", "Mingguan", "Bulanan", "Tahunan"],
+    Ticketing: ["Harian", "Mingguan", "Bulanan", "Tahunan"],
+    Operasional: ["Harian", "Mingguan", "Bulanan", "Tahunan"],
+    Domestik: ["Harian", "Mingguan", "Bulanan", "Tahunan"],
+    "Domestic Port & Marina": ["Harian", "Mingguan", "Bulanan", "Tahunan"],
+    Greeter: ["Harian", "Mingguan", "Bulanan", "Tahunan"],
+    Admin: ["Harian", "Mingguan", "Bulanan", "Tahunan"]
   }
 };
 
