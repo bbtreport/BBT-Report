@@ -83,6 +83,24 @@ const AuthModule = {
     return this.REPORT_VIEWER_ROLES.includes(String(this.currentUser.role).trim().toLowerCase());
   },
 
+  getCrossVerifyTargetSections(role = null, section = null) {
+    const u = this.currentUser;
+    if (!u && (!role || !section)) return [];
+    const myRole = String(role || u.role || "").trim().toLowerCase();
+    const mySection = String(section || u.section || "").trim().toLowerCase();
+
+    const targets = [];
+    this.CROSS_SECTION_VERIFIERS.forEach(rule => {
+      if (rule.verifierRole !== myRole || rule.verifierSection !== mySection) return;
+      (rule.targetSections || []).forEach(sec => {
+        if (sec && sec !== "*" && !targets.includes(sec)) {
+          targets.push(sec);
+        }
+      });
+    });
+    return targets;
+  },
+
   canCrossVerifyReport(targetRole, targetSection) {
     if (!this.currentUser) return false;
     const myRole = String(this.currentUser.role || "").trim().toLowerCase();
@@ -96,6 +114,121 @@ const AuthModule = {
       if (rule.targetSections.includes("*")) return true;
       return rule.targetSections.includes(tSec);
     });
+  },
+
+  getAllowedReportSections(extraSectionsFromData = []) {
+    const user = this.currentUser;
+    if (!user) return [];
+
+    const role = String(user.role || "").trim().toLowerCase();
+    const mySec = String(user.section || "").trim();
+    const mySecUpper = mySec.toUpperCase();
+
+    if (role === "manager" || mySecUpper === "ALL") {
+      return { allowAll: true, locked: false, sections: [] };
+    }
+
+    if (role === "executive") {
+      const crossTargets = this.getCrossVerifyTargetSections(role, mySec);
+      const fromReports = (extraSectionsFromData || [])
+        .map(s => String(s || "").trim())
+        .filter(s => {
+          const sl = s.toLowerCase();
+          return sl === mySec.toLowerCase() || crossTargets.includes(sl);
+        });
+
+      const list = [];
+      const pushUnique = (val) => {
+        if (!val) return;
+        const exists = list.some(x => x.toLowerCase() === String(val).toLowerCase());
+        if (!exists) list.push(String(val).trim());
+      };
+
+      pushUnique(mySec);
+      crossTargets.forEach(t => {
+        // Samakan label tampilan jika sudah ada di opsi select/data
+        const matched = fromReports.find(r => r.toLowerCase() === t);
+        if (matched) {
+          pushUnique(matched);
+        } else if (t === "domestic port & marina") {
+          pushUnique("Domestic Port & Marina");
+        } else {
+          pushUnique(t.replace(/\b\w/g, c => c.toUpperCase()));
+        }
+      });
+      fromReports.forEach(pushUnique);
+
+      if (list.length > 1) {
+        return { allowAll: true, locked: false, sections: list };
+      }
+      return { allowAll: false, locked: true, sections: list };
+    }
+
+    return { allowAll: false, locked: true, sections: [mySec] };
+  },
+
+  syncReportSectionFilterUI(extraSectionsFromData = []) {
+    const filterSection = document.getElementById("filter-section");
+    const user = this.currentUser;
+    if (!filterSection || !user) return;
+
+    const cfg = this.getAllowedReportSections(extraSectionsFromData);
+    const prevVal = String(filterSection.value || "ALL");
+
+    if (cfg.locked) {
+      const mySec = String(user.section || "").trim();
+      const hasOption = Array.from(filterSection.options).some(
+        opt => String(opt.value).trim().toLowerCase() === mySec.toLowerCase()
+      );
+      if (!hasOption && mySec) {
+        const opt = document.createElement("option");
+        opt.value = mySec;
+        opt.textContent = mySec;
+        filterSection.appendChild(opt);
+      }
+      filterSection.value = mySec;
+      filterSection.disabled = true;
+      filterSection.classList.remove("hidden");
+      return;
+    }
+
+    const role = String(user.role || "").trim().toLowerCase();
+    const mySecUpper = String(user.section || "").trim().toUpperCase();
+
+    if (role === "manager" || mySecUpper === "ALL") {
+      const defaultSecs = ["VIP", "Ticketing", "Operasional", "Domestik", "Domestic Port & Marina", "Greeter", "Admin"];
+      const merged = [];
+      const addSec = (v) => {
+        const clean = String(v || "").trim();
+        if (!clean || clean.toUpperCase() === "ALL") return;
+        if (!merged.some(x => x.toLowerCase() === clean.toLowerCase())) merged.push(clean);
+      };
+      Array.from(filterSection.options).forEach(o => addSec(o.value));
+      defaultSecs.forEach(addSec);
+      (extraSectionsFromData || []).forEach(addSec);
+
+      filterSection.innerHTML =
+        `<option value="ALL">Semua Section</option>` +
+        merged.map(s => `<option value="${s}">${s}</option>`).join("");
+      filterSection.value = merged.some(s => s.toLowerCase() === prevVal.toLowerCase()) ? prevVal : "ALL";
+      filterSection.disabled = false;
+      filterSection.classList.remove("hidden");
+      return;
+    }
+
+    // Executive lintas section: buka dropdown, tapi hanya section sendiri + target lintas verifikasi
+    const allowedSecs = cfg.sections || [user.section];
+    filterSection.innerHTML =
+      (cfg.allowAll ? `<option value="ALL">Semua Section (Akses)</option>` : "") +
+      allowedSecs.map(s => `<option value="${s}">${s}</option>`).join("");
+
+    const stillValid =
+      (cfg.allowAll && prevVal.toUpperCase() === "ALL") ||
+      allowedSecs.some(s => s.toLowerCase() === prevVal.toLowerCase());
+
+    filterSection.value = stillValid ? prevVal : "ALL";
+    filterSection.disabled = false;
+    filterSection.classList.remove("hidden");
   },
 
   canValidateReport(report) {
@@ -135,29 +268,7 @@ const AuthModule = {
     const tabHasil = document.getElementById("tab-hasil");
     if (tabHasil) tabHasil.classList.toggle("hidden", !this.canViewReports());
 
-    const filterSection = document.getElementById("filter-section");
-    if (filterSection) {
-      const role = String(user.role || "").trim().toLowerCase();
-      const canFilterSection = role === "manager";
-
-      if (canFilterSection) {
-        filterSection.disabled = false;
-        filterSection.classList.remove("hidden");
-      } else {
-        const hasOption = Array.from(filterSection.options).some(
-          opt => String(opt.value).trim().toLowerCase() === String(user.section || "").trim().toLowerCase()
-        );
-        if (!hasOption && user.section) {
-          const opt = document.createElement("option");
-          opt.value = user.section;
-          opt.textContent = user.section;
-          filterSection.appendChild(opt);
-        }
-        filterSection.value = user.section;
-        filterSection.disabled = true;
-        filterSection.classList.remove("hidden");
-      }
-    }
+    this.syncReportSectionFilterUI();
 
     const tabUsers = document.getElementById("tab-users");
     if (tabUsers) tabUsers.classList.toggle("hidden", !this.canManageUsers());
