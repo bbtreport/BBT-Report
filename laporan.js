@@ -63,7 +63,7 @@ const LaporanModule = {
       };
     }
 
-    if (r === "executive") return { options: ["Tahunan"], locked: true, hold: false };
+    if (r === "executive") return { options: ["Harian", "Tahunan"], locked: false, hold: false };
     return { options: ["Harian", "Mingguan", "Bulanan", "Tahunan"], locked: false, hold: false };
   },
 
@@ -412,10 +412,11 @@ const LaporanModule = {
     const mySection = String(user.section || "").trim().toLowerCase();
     const myName = String(user.nama || "").trim().toLowerCase();
 
-    const isManager = myRole === "manager";
-    const isSelfOnly = (myRole === "rank_and_file" || myRole === "port_expert");
+    const cfgSec = AuthModule.getAllowedReportSections(
+      (this.allReports || []).map(r => r.section)
+    );
     const filterSecRaw = String(document.getElementById("filter-section")?.value || "ALL").trim().toLowerCase();
-    const filterSec = isManager ? filterSecRaw : mySection;
+    const filterSec = cfgSec.locked ? mySection : filterSecRaw;
     const filterUser = String(document.getElementById("filter-user")?.value || "ALL").trim().toLowerCase();
     const filterDate = String(document.getElementById("filter-tanggal")?.value || "").trim();
     const filterVerif = String(document.getElementById("filter-verifikasi")?.value || "ALL").trim();
