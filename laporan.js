@@ -461,14 +461,11 @@ const LaporanModule = {
     if (tbody) tbody.innerHTML = `<tr><td colspan="6">Memuat data laporan...</td></tr>`;
 
     const user = AuthModule.currentUser;
-    const filterSection = document.getElementById("filter-section");
-    if (filterSection && user) {
-      const isManager = String(user.role || "").trim().toLowerCase() === "manager";
-      filterSection.disabled = !isManager;
-      if (!isManager && user.section) {
-        filterSection.value = user.section;
-      }
-    }
+    if (!user) return;
+
+    AuthModule.syncReportSectionFilterUI(
+      (this.allReports || []).map(r => r.section)
+    );
 
     try {
       const result = await callApi({
@@ -479,6 +476,8 @@ const LaporanModule = {
       });
       if (result && result.status === "success") {
         this.allReports = result.data || [];
+        const dataSections = this.allReports.map(r => r.section);
+        AuthModule.syncReportSectionFilterUI(dataSections);
         this.populateUserFilterOptions();
         this.renderTable();
       } else if (tbody) {
