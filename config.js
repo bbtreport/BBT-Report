@@ -22,7 +22,20 @@ const APP_CONFIG = {
 async function callApi(payload) {
   const res = await fetch(APP_CONFIG.API_URL, {
     method: "POST",
-    body: JSON.stringify(payload)
+    body: JSON.stringify(payload),
+    redirect: "follow"
   });
-  return res.json();
+
+  const rawText = await res.text();
+  try {
+    return JSON.parse(rawText);
+  } catch (err) {
+    console.error("[API non-JSON]", payload?.action, {
+      status: res.status,
+      redirected: res.redirected,
+      url: res.url,
+      preview: rawText.slice(0, 300)
+    });
+    throw new Error(`HTTP ${res.status}: Respons server bukan JSON valid.`);
+  }
 }
