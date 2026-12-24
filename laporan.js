@@ -2,6 +2,8 @@ const LaporanModule = {
   allReports: [],
   templateItems: [],
   allTemplates: [],
+  currentPage: 1,
+  pageSize: 10,
 
   showToast(message, type = "info") {
     let wrap = document.getElementById("toast-container");
@@ -412,6 +414,7 @@ const LaporanModule = {
     const mySection = String(user.section || "").trim().toLowerCase();
     const myName = String(user.nama || "").trim().toLowerCase();
 
+    const isSelfOnly = (myRole === "rank_and_file" || myRole === "port_expert");
     const cfgSec = AuthModule.getAllowedReportSections(
       (this.allReports || []).map(r => r.section)
     );
@@ -479,11 +482,13 @@ const LaporanModule = {
         const dataSections = this.allReports.map(r => r.section);
         AuthModule.syncReportSectionFilterUI(dataSections);
         this.populateUserFilterOptions();
+        this.currentPage = 1;
         this.renderTable();
       } else if (tbody) {
         tbody.innerHTML = `<tr><td colspan="6" class="danger-note">Gagal memuat data: ${result?.message || "Respons tidak valid."}</td></tr>`;
       }
     } catch (err) {
+      console.error("loadReports error:", err);
       if (tbody) tbody.innerHTML = `<tr><td colspan="6" class="danger-note">Gagal memuat data.</td></tr>`;
     }
   },
@@ -570,7 +575,13 @@ const LaporanModule = {
       return;
     }
 
-    tbody.innerHTML = filtered.map(r => {
+    const totalPages = Math.max(1, Math.ceil(filtered.length / this.pageSize));
+    if (this.currentPage > totalPages) this.currentPage = totalPages;
+    if (this.currentPage < 1) this.currentPage = 1;
+    const start = (this.currentPage - 1) * this.pageSize;
+    const paged = filtered.slice(start, start + this.pageSize);
+
+    tbody.innerHTML = paged.map(r => {
       const isVerified = String(r.status || "").includes("Terverifikasi");
       const canValidate = AuthModule.canValidateReport(r);
       const tanggalTampil = this.formatTanggalLaporan(r.tanggalShift);
