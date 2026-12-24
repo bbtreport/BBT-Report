@@ -118,7 +118,7 @@ const AuthModule = {
 
   getAllowedReportSections(extraSectionsFromData = []) {
     const user = this.currentUser;
-    if (!user) return [];
+    if (!user) return { allowAll: false, locked: true, sections: [] };
 
     const role = String(user.role || "").trim().toLowerCase();
     const mySec = String(user.section || "").trim();
@@ -146,7 +146,6 @@ const AuthModule = {
 
       pushUnique(mySec);
       crossTargets.forEach(t => {
-        // Samakan label tampilan jika sudah ada di opsi select/data
         const matched = fromReports.find(r => r.toLowerCase() === t);
         if (matched) {
           pushUnique(matched);
@@ -216,7 +215,6 @@ const AuthModule = {
       return;
     }
 
-    // Executive lintas section: buka dropdown, tapi hanya section sendiri + target lintas verifikasi
     const allowedSecs = cfg.sections || [user.section];
     filterSection.innerHTML =
       (cfg.allowAll ? `<option value="ALL">Semua Section (Akses)</option>` : "") +
