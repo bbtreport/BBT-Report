@@ -52,9 +52,10 @@ const LaporanModule = {
     const r = String(role || "rank_and_file").trim().toLowerCase();
     const s = String(section || "").trim().toLowerCase();
 
-    if (r === "rank_and_file") return { options: ["Harian"], locked: true, hold: false };
+    if (r === "rank_and_file" || r === "duty") return { options: ["Harian"], locked: true, hold: false };
     if (r === "junior_supervisor") return { options: ["Mingguan"], locked: true, hold: false };
     if (r === "port_expert") return { options: ["Mingguan", "Bulanan", "Tahunan"], locked: false, hold: false };
+    if (r === "port_general_supervisor") return { options: ["Mingguan", "Bulanan"], locked: false, hold: false };
 
     if (r === "supervisor") {
       const isDomestic = s.includes("domestic") || s.includes("domestik") || s.includes("marina");
@@ -65,8 +66,8 @@ const LaporanModule = {
       };
     }
 
-    if (r === "executive") return { options: ["Harian", "Tahunan"], locked: false, hold: false };
-    return { options: ["Harian", "Mingguan", "Bulanan", "Tahunan"], locked: false, hold: false };
+    if (r === "executive") return { options: ["Harian", "Mingguan", "Bulanan"], locked: false, hold: false };
+    return { options: ["Harian", "Mingguan", "Bulanan"], locked: false, hold: false };
   },
 
   lockDateTimeInputs() {
@@ -228,7 +229,8 @@ const LaporanModule = {
   isChecklistHiddenForSelection(role, periode) {
     const r = String(role || "").trim().toLowerCase();
     const p = String(periode || "").trim().toLowerCase();
-    if (r === "executive") return true;
+    if (r === "port_general_supervisor") return false;
+    if (r === "executive") return p === "harian";
     return r === "supervisor" && p === "harian";
   },
 
@@ -389,7 +391,7 @@ const LaporanModule = {
     if (!sel) return;
     const user = AuthModule.currentUser || {};
     const role = String(user.role || "").trim().toLowerCase();
-    const isSelfOnly = (role === "rank_and_file" || role === "port_expert");
+    const isSelfOnly = (role === "rank_and_file" || role === "port_expert" || role === "duty");
 
     if (isSelfOnly) {
       sel.innerHTML = `<option value="${user.nama}">${user.nama}</option>`;
@@ -414,7 +416,7 @@ const LaporanModule = {
     const mySection = String(user.section || "").trim().toLowerCase();
     const myName = String(user.nama || "").trim().toLowerCase();
 
-    const isSelfOnly = (myRole === "rank_and_file" || myRole === "port_expert");
+    const isSelfOnly = (myRole === "rank_and_file" || myRole === "port_expert" || myRole === "duty");
     const cfgSec = AuthModule.getAllowedReportSections(
       (this.allReports || []).map(r => r.section)
     );
@@ -436,13 +438,13 @@ const LaporanModule = {
         let allowed = false;
         if (myRole === "manager") {
           allowed = true;
-        } else if (myRole === "executive") {
+        } else if (myRole === "executive" || myRole === "port_general_supervisor") {
           allowed = sameSection || AuthModule.canCrossVerifyReport(rowRole, item.section);
         } else if (myRole === "supervisor") {
           allowed = sameSection && ["rank_and_file", "junior_supervisor", "supervisor"].includes(rowRole);
         } else if (myRole === "junior_supervisor") {
           allowed = sameSection && ["rank_and_file", "junior_supervisor"].includes(rowRole);
-        } else if (myRole === "port_expert") {
+        } else if (myRole === "port_expert" || myRole === "duty") {
           allowed = (rowPelapor === myName && rowSection === mySection);
         } else {
           allowed = (rowPelapor === myName && rowSection === mySection);
