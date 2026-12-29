@@ -15,6 +15,7 @@ const APP_CONFIG = {
     Domestik: ["Harian", "Mingguan", "Bulanan", "Tahunan"],
     "Domestic Port & Marina": ["Harian", "Mingguan", "Bulanan", "Tahunan"],
     Greeter: ["Harian", "Mingguan", "Bulanan", "Tahunan"],
+    Duty: ["Harian"],
     Admin: ["Harian", "Mingguan", "Bulanan", "Tahunan"]
   }
 };
