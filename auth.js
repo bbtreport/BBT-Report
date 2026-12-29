@@ -5,14 +5,17 @@ const AuthModule = {
     "junior_supervisor",
     "supervisor",
     "executive",
+    "port_general_supervisor",
     "manager",
-    "port_expert"
+    "port_expert",
+    "duty"
   ],
 
   CROSS_SECTION_VERIFIERS: [
     { verifierRole: "executive", verifierSection: "vip", targetRole: "port_expert", targetSections: ["*"] },
     { verifierRole: "executive", verifierSection: "vip", targetRole: "supervisor", targetSections: ["domestic port & marina", "domestik", "domestic"] },
-    { verifierRole: "executive", verifierSection: "operasional", targetRole: "supervisor", targetSections: ["greeter"] }
+    { verifierRole: "port_general_supervisor", verifierSection: "operasional", targetRole: "supervisor", targetSections: ["greeter"] },
+    { verifierRole: "port_general_supervisor", verifierSection: "operasional", targetRole: "duty", targetSections: ["duty"] }
   ],
 
   getSavedSession() {
@@ -37,8 +40,10 @@ const AuthModule = {
       junior_supervisor: "Junior Supervisor",
       supervisor: "Supervisor",
       executive: "Executive",
+      port_general_supervisor: "Port General Supervisor",
       manager: "Manager",
-      port_expert: "Port Expert"
+      port_expert: "Port Expert",
+      duty: "Duty"
     };
     return map[role] || role;
   },
@@ -128,7 +133,7 @@ const AuthModule = {
       return { allowAll: true, locked: false, sections: [] };
     }
 
-    if (role === "executive") {
+    if (role === "executive" || role === "port_general_supervisor") {
       const crossTargets = this.getCrossVerifyTargetSections(role, mySec);
       const fromReports = (extraSectionsFromData || [])
         .map(s => String(s || "").trim())
@@ -195,7 +200,16 @@ const AuthModule = {
     const mySecUpper = String(user.section || "").trim().toUpperCase();
 
     if (role === "manager" || mySecUpper === "ALL") {
-      const defaultSecs = ["VIP", "Ticketing", "Operasional", "Domestik", "Domestic Port & Marina", "Greeter", "Admin"];
+      const defaultSecs = [
+        "VIP",
+        "Ticketing",
+        "Operasional",
+        "Domestik",
+        "Domestic Port & Marina",
+        "Greeter",
+        "Duty",
+        "Admin"
+      ];
       const merged = [];
       const addSec = (v) => {
         const clean = String(v || "").trim();
@@ -238,7 +252,11 @@ const AuthModule = {
     const sameSection = (mySection.toUpperCase() === "ALL" || mySection.toLowerCase() === targetSection.toLowerCase());
 
     if (myRole === "manager") {
-      return targetRole === "executive" || targetRole === "supervisor";
+      return targetRole === "executive" || targetRole === "port_general_supervisor" || targetRole === "supervisor";
+    }
+    if (myRole === "port_general_supervisor") {
+      if (this.canCrossVerifyReport(targetRole, targetSection)) return true;
+      return sameSection && (targetRole === "supervisor" || targetRole === "junior_supervisor");
     }
     if (myRole === "executive") {
       if (this.canCrossVerifyReport(targetRole, targetSection)) return true;
