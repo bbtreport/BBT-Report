@@ -55,7 +55,7 @@ const LaporanModule = {
     if (r === "rank_and_file" || r === "duty") return { options: ["Harian"], locked: true, hold: false };
     if (r === "junior_supervisor") return { options: ["Mingguan"], locked: true, hold: false };
     if (r === "port_expert") return { options: ["Mingguan", "Bulanan", "Tahunan"], locked: false, hold: false };
-    if (r === "port_general_supervisor") return { options: ["Mingguan", "Bulanan"], locked: false, hold: false };
+    if (r === "port_general_supervisor") return { options: ["Harian", "Mingguan", "Bulanan"], locked: false, hold: false };
 
     if (r === "supervisor") {
       const isDomestic = s.includes("domestic") || s.includes("domestik") || s.includes("marina");
@@ -67,7 +67,7 @@ const LaporanModule = {
     }
 
     if (r === "executive") return { options: ["Harian", "Mingguan", "Bulanan"], locked: false, hold: false };
-    return { options: ["Harian", "Mingguan", "Bulanan"], locked: false, hold: false };
+    return { options: ["Harian", "Mingguan", "Bulanan", "Tahunan"], locked: false, hold: false };
   },
 
   lockDateTimeInputs() {
@@ -221,16 +221,20 @@ const LaporanModule = {
     this.populateLevelLaporan(user);
     this.populatePeriodes();
 
-    const periode = document.getElementById("inp-periode")?.value || "Harian";
     const role = AuthModule.getEffectiveReportRole();
+    const wrapDuty = document.getElementById("wrap-duty-petugas");
+    const inpDuty = document.getElementById("inp-duty-petugas");
+    if (wrapDuty) wrapDuty.classList.toggle("hidden", role !== "duty");
+    if (inpDuty) inpDuty.required = (role === "duty");
+
+    const periode = document.getElementById("inp-periode")?.value || "Harian";
     await this.loadChecklistTemplate(activeSection, periode, role);
   },
 
   isChecklistHiddenForSelection(role, periode) {
     const r = String(role || "").trim().toLowerCase();
     const p = String(periode || "").trim().toLowerCase();
-    if (r === "port_general_supervisor") return false;
-    if (r === "executive") return p === "harian";
+    if (r === "port_general_supervisor" || r === "executive") return p === "harian";
     return r === "supervisor" && p === "harian";
   },
 
@@ -348,6 +352,9 @@ const LaporanModule = {
     const periode = document.getElementById("inp-periode")?.value || cfg.options[0];
     const jamInput = document.getElementById("inp-jam")?.value || this.getCurrentTimeString();
     const areaPosisi = (role === "rank_and_file") ? (document.getElementById("inp-area")?.value || "ALL") : "-";
+    const dutyPetugas = (role === "duty")
+      ? String(document.getElementById("inp-duty-petugas")?.value || "").trim()
+      : "";
     const ringkasanAsli = document.getElementById("inp-ringkasan")?.value || "";
 
     const payload = {
@@ -361,12 +368,13 @@ const LaporanModule = {
       section,
       pelapor: user.nama,
       pelaporRole: role,
-      ringkasan: `[${periode}] [Jam ${jamInput}]${areaPosisi !== "-" ? ` [Area: ${areaPosisi}]` : ""} ${ringkasanAsli}`,
+      ringkasan: `[${periode}] [Jam ${jamInput}]${areaPosisi !== "-" ? ` [Area: ${areaPosisi}]` : ""}${dutyPetugas ? ` [Petugas Duty: ${dutyPetugas}]` : ""} ${ringkasanAsli}`,
       kendala: document.getElementById("inp-kendala")?.value || "",
       dataKhusus: {
         Jabatan_Pelapor: `${AuthModule.getRoleLabel(role)} (${role})`,
         Area_Posisi: areaPosisi,
         Jobdesk: areaPosisi !== "ALL" && areaPosisi !== "-" ? areaPosisi : "-",
+        Petugas_Duty: dutyPetugas || "-",
         Jam_Input: jamInput,
         Checklist_Items: this.collectChecklistItems()
       }
@@ -502,8 +510,11 @@ const LaporanModule = {
     if (!r || !modal || !bodyEl) return;
 
     const tanggalTampil = this.formatTanggalLaporan(r.tanggalShift);
+    const dutyInfo = (r.pelaporRole === "duty" && r.petugasDuty && r.petugasDuty !== "-")
+      ? ` · Petugas: ${r.petugasDuty}`
+      : "";
     document.getElementById("modal-detail-title").innerText = `Laporan [${r.section}] — ${r.pelapor}`;
-    document.getElementById("modal-detail-sub").innerText = `${r.periode || "Harian"} · ${tanggalTampil} · Jam ${r.jamInput || "-"}`;
+    document.getElementById("modal-detail-sub").innerText = `${r.periode || "Harian"} · ${tanggalTampil} · Jam ${r.jamInput || "-"}${dutyInfo}`;
 
     let checklistHtml = `<p class="text-muted small-text">${r.detailKhusus || "Tidak ada rincian checklist."}</p>`;
     if (Array.isArray(r.checklistItems) && r.checklistItems.length > 0) {
@@ -604,10 +615,14 @@ const LaporanModule = {
            </div>`
         : (r.detailKhusus || "Tanpa checklist");
 
+      const dutyBadge = (r.pelaporRole === "duty" && r.petugasDuty && r.petugasDuty !== "-")
+        ? `<div class="small-text text-muted">Petugas: ${r.petugasDuty}</div>`
+        : "";
+
       return `
         <tr class="clickable-row" onclick="LaporanModule.openReportDetail('${r.id}')">
           <td><span class="pill-periode">${r.periode || "Harian"}</span> <strong>${tanggalTampil}</strong><div class="small-text text-muted">${r.shift || "-"}</div></td>
-          <td><strong>[${r.section}] ${r.pelapor}</strong><div class="small-text text-muted">Area: ${r.areaPosisi || "-"}</div></td>
+          <td><strong>[${r.section}] ${r.pelapor}</strong><div class="small-text text-muted">Area: ${r.areaPosisi || "-"}</div>${dutyBadge}</td>
           <td>${summaryHtml}</td>
           <td><div>${r.ringkasan || "-"}</div><div class="danger-note small-text">Kendala: ${r.kendala || "-"}</div></td>
           <td class="${isVerified ? "badge-ok" : "badge-wait"}">${r.status || "-"}</td>
